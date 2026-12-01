@@ -88,6 +88,10 @@ To create a new draft of a project use the new draft (+) button in the Project t
 
 You can rename drafts by right-clicking them in the Project tab and selecting Rename, or by setting the `draftTitle` attribute in their `longform` frontmatter.
 
+Drafts within a project are ordered by name—their draft title if they have one, or their index file name otherwise. The order is ascending by default; you can switch it to descending in Longform’s settings under “Draft order.”
+
+When you select a project with multiple drafts, Longform opens the draft with the greatest name—the newest, if you name drafts by date. The Jump to Project command lists drafts in the same order as the Project tab.
+
 ## Compiling
 
 The Compile tab allows you to create custom workflows that turn your project into a manuscript. See [COMPILE.md](https://github.com/kevboh/longform/blob/main/docs/COMPILE.md) for more.
@@ -143,6 +147,18 @@ Longform’s own UI will always use existing Obsidian CSS theme variables when p
 First, the most important bit: **Longform is built specifically to never alter the contents on your notes.** The only note it rewrites is a project’s index file. As such, Longform can’t delete or lose your notes.
 
 Longform does a lot of complex tracking to bridge a project’s metadata with the state of files on disk. Although it tries to cover lots of edge cases, it is possible to cause desync between what Longform thinks is happening with projects and what’s actually going on. Most often this occurs when a project’s frontmatter is malformed or invalid in some way. Because projects are inferred from frontmatter, if your frontmatter is correct you can always restart Obsidian (or choose the "reload without saving" command) to force Longform to recalculate projects.
+
+## Development
+
+See [DEVELOPING.md](./docs/DEVELOPING.md) for the source layout, draft discovery and ordering, settings persistence, and compile internals. The common commands are:
+
+```sh
+npm ci
+npm run dev        # watch build into test-longform-vault
+npm run test:unit  # Vitest
+npm run lint       # svelte-check + eslint
+npm run build      # lint + production bundle
+```
 
 ## Sponsorship
 

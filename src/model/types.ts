@@ -95,6 +95,7 @@ export interface LongformPluginSettings {
   sessionFile: string;
   numberScenes: boolean;
   sceneTemplate: string | null;
+  draftSortDirection: "asc" | "desc";
   waitForSync: boolean;
   fallbackWaitEnabled: boolean;
   fallbackWaitTime: number;
@@ -127,6 +128,7 @@ export const DEFAULT_SETTINGS: LongformPluginSettings = {
   sessionFile: DEFAULT_SESSION_FILE,
   numberScenes: false,
   sceneTemplate: null,
+  draftSortDirection: "asc",
   writeProperty: false,
   projects: {},
   waitForSync: false,
@@ -151,6 +153,7 @@ export const TRACKED_SETTINGS_PATHS: (keyof LongformPluginSettings)[] = [
   "sessionFile",
   "numberScenes",
   "sceneTemplate",
+  "draftSortDirection",
   "waitForSync",
   "fallbackWaitEnabled",
   "fallbackWaitTime",
@@ -171,6 +174,7 @@ export const PASSTHROUGH_SAVE_SETTINGS_PATHS: (keyof LongformPluginSettings)[] =
     "sessionFile",
     "numberScenes",
     "sceneTemplate",
+    "draftSortDirection",
     "waitForSync",
     "fallbackWaitEnabled",
     "fallbackWaitTime",
