@@ -30,6 +30,7 @@ const WORD_COUNT_REGEX = (() => {
       .source;
   return new RegExp(
     [
+      "[" + spaceDelimitedChars + "]+(?:[-'\\u2019][" + spaceDelimitedChars + "]+)+",
       "(?:[0-9]+(?:(?:,|\\.)[0-9]+)*|[\\-" + spaceDelimitedChars + "])+",
       nonSpaceDelimitedWords,
     ].join("|"),
@@ -37,7 +38,7 @@ const WORD_COUNT_REGEX = (() => {
   );
 })();
 
-function countWords(
+export function countWords(
   text: string,
   removeMarkdown = true,
   removeComments = true
@@ -45,17 +46,20 @@ function countWords(
   let textToCount = text;
 
   if (removeMarkdown) {
-    textToCount = textToCount
-      .replace(/`\$?=[^`]+`/g, "") // inline dataview
-      .replace(/^---\n.*?\n---\n/s, "") // YAML Header
-      .replace(/!?\[(.+)\]\(.+\)/g, "$1") // URLs & Image Captions
-      .replace(/\*|_|\[\[|\]\]|\||==|~~|---|#|> |`/g, ""); // Markdown Syntax
+    textToCount = textToCount.replace(/`\$?=[^`]+`/g, ""); // inline dataview
   }
 
   if (removeComments) {
     textToCount = textToCount
       .replace(/<!--.*?-->/gs, "") // HTML comments
       .replace(/%%.*?%%/gs, ""); // Markdown comments
+  }
+
+  if (removeMarkdown) {
+    textToCount = textToCount
+      .replace(/^---\n.*?\n---\n/s, "") // YAML Header
+      .replace(/!?\[(.+)\]\(.+\)/g, "$1") // URLs & Image Captions
+      .replace(/\*|_|\[\[|\]\]|\||==|~~|---|#|> |`/g, ""); // Markdown Syntax
   }
 
   return (textToCount.match(WORD_COUNT_REGEX) || []).length;
