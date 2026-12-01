@@ -88,6 +88,8 @@ To create a new draft of a project use the new draft (+) button in the Project t
 
 You can rename drafts by right-clicking them in the Project tab and selecting Rename, or by setting the `draftTitle` attribute in their `longform` frontmatter.
 
+Drafts within a project are ordered by name—their draft title if they have one, or their index file name otherwise. The order is ascending by default; you can switch it to descending in Longform’s settings under “Draft order.”
+
 ## Compiling
 
 The Compile tab allows you to create custom workflows that turn your project into a manuscript. See [COMPILE.md](https://github.com/kevboh/longform/blob/main/docs/COMPILE.md) for more.

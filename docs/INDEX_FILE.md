@@ -10,8 +10,10 @@ The `longform` frontmatter entry is how Longform discovers, tracks, and reasons 
 | ----------- | ---------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | format      | `"single" or "scenes"` | true      | Whether this is a [single-](./SINGLE_SCENE_PROJECTS.md) or [multi-](./MULTIPLE_SCENE_PROJECTS.md) scene project.                                                                                     |
 | title       | `string`               | false     | The title of the project. If multiple projects have the same title, they are treated as separate drafts of the same project. If not specified, uses the name of the index file as the project title. |
-| draftNumber | `number`               | false     | If this project is one draft among many (see `title`), used to order and distinguish drafts.                                                                                                         |
+| draftTitle  | `string`               | false     | A display name for this draft. Drafts within a project are ordered by this name, falling back to the index file name.                                                                                 |
 | workflow    | `string`               | true      | Used by Longform to track compile state. Do not edit.                                                                                                                                                |
+
+> **Note:** earlier versions of this page documented a `draftNumber` property. Current Longform does not read or write it; drafts are ordered by name (see `draftTitle` above). A leftover `draftNumber` in an existing file has no effect and may be dropped when Longform next rewrites the frontmatter.
 
 In addition to the above, multi-scene projects have some additional frontmatter in the `longform` entry:
 
