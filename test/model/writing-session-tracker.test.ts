@@ -136,4 +136,8 @@ describe("countWords", () => {
     expect(countWords("a ' b")).toBe(2);
     expect(countWords("‘quoted’")).toBe(1);
   });
+
+  it("removes inline dataview before stripping markdown comments", () => {
+    expect(countWords('Before `$= "%%"` text %%hidden many words%% after')).toBe(3);
+  });
 });

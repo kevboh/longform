@@ -45,6 +45,10 @@ export function countWords(
 ): number {
   let textToCount = text;
 
+  if (removeMarkdown) {
+    textToCount = textToCount.replace(/`\$?=[^`]+`/g, ""); // inline dataview
+  }
+
   if (removeComments) {
     textToCount = textToCount
       .replace(/<!--.*?-->/gs, "") // HTML comments
@@ -53,7 +57,6 @@ export function countWords(
 
   if (removeMarkdown) {
     textToCount = textToCount
-      .replace(/`\$?=[^`]+`/g, "") // inline dataview
       .replace(/^---\n.*?\n---\n/s, "") // YAML Header
       .replace(/!?\[(.+)\]\(.+\)/g, "$1") // URLs & Image Captions
       .replace(/\*|_|\[\[|\]\]|\||==|~~|---|#|> |`/g, ""); // Markdown Syntax

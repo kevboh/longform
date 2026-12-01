@@ -3,7 +3,7 @@ export const debounce = <T extends (...args: unknown[]) => unknown>(fn: T, _wait
 };
 
 export abstract class TAbstractFile {
-  path: string = "";
+  path = "";
   vault: unknown = null;
 }
 
@@ -12,7 +12,7 @@ export class TFile extends TAbstractFile {
   basename = "";
   extension = "";
   name = "";
-  parent = null;
+  parent: TAbstractFile | null = null;
 }
 
 export class Vault {}
