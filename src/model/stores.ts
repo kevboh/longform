@@ -1,6 +1,8 @@
 import { derived, writable } from "svelte/store";
 import { groupBy, sortBy } from "lodash";
 
+import { sortDrafts, type DraftSortDirection } from "./draft-sort";
+
 import type {
   WordCountSession,
   Draft,
@@ -69,14 +71,27 @@ export const waitingForSync = writable<boolean>(false);
  * If a draft does not have a title, will use filename without extension
  * (and thus be a single-draft project unless you use the same filename).
  */
-export const projects = derived([drafts], ([$drafts]) => {
-  const getTitle = (draft: Draft): string => {
-    return draft.title;
-  };
+export const projects = derived(
+  [drafts, pluginSettings],
+  ([$drafts, $pluginSettings]) => {
+    const getTitle = (draft: Draft): string => {
+      return draft.title;
+    };
 
-  const sortedDrafts = sortBy($drafts, getTitle);
-  return groupBy(sortedDrafts, getTitle) as Record<string, Draft[]>;
-});
+    // Keep projects themselves ordered by title, then order the drafts
+    // within each project by name.
+    const grouped = groupBy(sortBy($drafts, getTitle), getTitle) as Record<
+      string,
+      Draft[]
+    >;
+    const direction: DraftSortDirection =
+      $pluginSettings?.draftSortDirection ?? "asc";
+    for (const title of Object.keys(grouped)) {
+      grouped[title] = sortDrafts(grouped[title], direction);
+    }
+    return grouped as Record<string, Draft[]>;
+  }
+);
 
 /**
  * Derived store of the draft corresponding to the currently selected vault path.

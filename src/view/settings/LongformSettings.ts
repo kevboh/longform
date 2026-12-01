@@ -67,6 +67,20 @@ export class LongformSettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
+      .setName("Draft order")
+      .setDesc(
+        "How drafts within a project are ordered in the Longform pane. Drafts are sorted by their draft name, or by their file name if they have no draft name."
+      )
+      .addDropdown((cb) => {
+        cb.addOption("asc", "name, ascending");
+        cb.addOption("desc", "name, descending");
+        cb.setValue(settings.draftSortDirection);
+        cb.onChange((value: "asc" | "desc") => {
+          pluginSettings.update((s) => ({ ...s, draftSortDirection: value }));
+        });
+      });
+
+    new Setting(containerEl)
       .setName("Write scene index to frontmatter")
       .setDesc(
         "If enabled, will add a scene index, and scene number, to the frontmatter of scene files."
