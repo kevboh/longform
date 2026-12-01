@@ -90,6 +90,8 @@ You can rename drafts by right-clicking them in the Project tab and selecting Re
 
 Drafts within a project are ordered by name—their draft title if they have one, or their index file name otherwise. The order is ascending by default; use the sort button at the top of the Drafts section to switch between A to Z and Z to A. This applies to every project in the pane.
 
+When you select a project with multiple drafts, Longform opens the draft with the greatest name—the newest, if you name drafts by date. The Jump to Project command lists drafts in the same order as the Project tab.
+
 ## Compiling
 
 The Compile tab allows you to create custom workflows that turn your project into a manuscript. See [COMPILE.md](https://github.com/kevboh/longform/blob/main/docs/COMPILE.md) for more.

@@ -6,9 +6,9 @@
     selectedProject,
     selectedDraft,
   } from "../../model/stores";
-  import { last } from "lodash";
   import { getContext } from "svelte";
   import { draftTitle } from "src/model/draft-utils";
+  import { latestDraft } from "src/model/draft-sort";
   import { Keymap, type PaneType } from "obsidian";
 
   const openFileAtPath: (path: string, paneType: PaneType | boolean) => void =
@@ -42,7 +42,7 @@
     const newProject = $projects[title];
     let draftPath: string;
     if (newProject && newProject.length > 1) {
-      draftPath = last(newProject).vaultPath;
+      draftPath = latestDraft(newProject)!.vaultPath;
     } else {
       draftPath = newProject[0].vaultPath;
       if (newProject[0].format === "single") {
