@@ -6,8 +6,18 @@ This file provides general guidance for LLMs working in this codebase.
 
 This codebase is for Longform, an Obsidian plugin that assists in novel-writing. It enables users to order notes as _scenes_, to nest/indent those scenes, and to _compile_ those scenes into a single manuscript file.
 
+## Documentation
+
+User documentation is in `docs/`; architecture and contributor notes are in [docs/DEVELOPING.md](docs/DEVELOPING.md).
+
+## Key conventions
+
+- **Drafts/projects:** drafts are grouped by `longform.title`; `draftTitle` is only a per-draft display name. Drafts within a project are ordered by name through `src/model/draft-sort.ts`. `draftNumber` is legacy and unimplemented. `vault.getMarkdownFiles()` has no guaranteed order.
+- **Settings:** persisted settings are declared in `LongformPluginSettings` and `DEFAULT_SETTINGS` in `src/model/types.ts`, listed in both `TRACKED_SETTINGS_PATHS` and `PASSTHROUGH_SAVE_SETTINGS_PATHS`, and rendered in `LongformSettingsTab` when user-configurable.
+- **Testing:** `npm run test:unit` runs Vitest. Pure helpers live in modules that do not import `obsidian`, so they can be tested directly.
+
 ## Adding/Editing Compile Steps
 
 Compile steps make up workflows that turn scenes into manuscripts. They're defined in the `src/compile/steps` folder and exported in `src/compile/steps/index.ts`. Any steps in the `BUILTIN_STEPS` constant are available to users, in addition to their own custom scripts.
 
-Built-in compile steps like the ones you can add or edit call `makeBuiltinStep` with an object that describes the step, including a `compile` function.
+Built-in compile steps like the ones you can add or edit call `makeBuiltinStep` with an object that describes the step, including a `compile` function. The step contract is `compile(input, context)` (there is no `run`/`execute`); see `src/compile/steps/abstract-compile-step.ts`. There is no third-party plugin registration API for steps; user scripts are the extension point.

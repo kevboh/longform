@@ -148,6 +148,18 @@ First, the most important bit: **Longform is built specifically to never alter t
 
 Longform does a lot of complex tracking to bridge a project’s metadata with the state of files on disk. Although it tries to cover lots of edge cases, it is possible to cause desync between what Longform thinks is happening with projects and what’s actually going on. Most often this occurs when a project’s frontmatter is malformed or invalid in some way. Because projects are inferred from frontmatter, if your frontmatter is correct you can always restart Obsidian (or choose the "reload without saving" command) to force Longform to recalculate projects.
 
+## Development
+
+See [DEVELOPING.md](./docs/DEVELOPING.md) for the source layout, draft discovery and ordering, settings persistence, and compile internals. The common commands are:
+
+```sh
+npm ci
+npm run dev        # watch build into test-longform-vault
+npm run test:unit  # Vitest
+npm run lint       # svelte-check + eslint
+npm run build      # lint + production bundle
+```
+
 ## Sponsorship
 
 Any [sponsorship](https://github.com/sponsors/kevboh) is deeply appreciated, although by no means necessary.
