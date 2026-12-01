@@ -127,4 +127,13 @@ describe("countWords", () => {
     expect.soft(countWords("o'clock"), '"o\'clock" should be 1 word').toBe(1);
     expect.soft(countWords("won't don't can't"), 'phrase with 3 contractions should be 3 words').toBe(3);
   });
+
+  it("counts contractions with curly apostrophes as a single word", () => {
+    expect(countWords("can’t won’t")).toBe(2);
+  });
+
+  it("does not count standalone apostrophes as words", () => {
+    expect(countWords("a ' b")).toBe(2);
+    expect(countWords("‘quoted’")).toBe(1);
+  });
 });
