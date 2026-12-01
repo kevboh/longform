@@ -61,6 +61,12 @@ _Scene, Manuscript_
 
 Removes any ~~struck through~~ text (`~~ ~~`).
 
+#### Remove Checkboxes
+
+_Scene, Manuscript_
+
+Removes Markdown task list items (checkboxes such as `- [ ]` and `- [x]`). Checkbox-like text inside fenced code blocks is preserved.
+
 #### Strip Frontmatter
 
 _Scene, Manuscript._
@@ -77,6 +83,16 @@ Joins scenes into a manuscript by concatenating them together with some optional
 | --------- | ---- | ------- | -------------------------------------- |
 | Separator | Text | \n\n    | Text to put between the joined scenes. |
 
+#### Add Frontmatter
+
+_Manuscript_
+
+Prepends YAML frontmatter to the compiled manuscript. Options:
+
+| Name       | Type          | Default | Description                                    |
+| ---------- | ------------- | ------- | ---------------------------------------------- |
+| Frontmatter | MultilineText | (empty) | The YAML to add between the `---` delimiters. |
+
 #### Write to Note
 
 _Manuscript_
@@ -87,6 +103,8 @@ Saves the manuscript as Markdown note in your vault. Options:
 | ------------------------ | ------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Output Path              | Text    | manuscript.md | Path relative to your project at which to save your compiled manuscript. $1, if present, will be replaced with your project’s title. |
 | Open Compiled Manuscript | Boolean | true          | If checked, open the compiled manuscript in a new pane.                                                                              |
+
+The output path is relative to the project folder unless it begins with `/`, in which case it is relative to the vault root. Longform appends `.md` when the filename has no extension, creates the containing folder if necessary, and writes the note. Paths may use `.` and `..`, but may not move above the vault root.
 
 ### User Script Steps
 
@@ -160,7 +178,7 @@ module.exports = {
         // description of what the option does
         description: "Longer description of what exactly this option does",
 
-        // enum, either "Text" or "Boolean"
+        // enum, either "Text", "MultilineText", or "Boolean"
         type: "Text",
 
         // the option's default value. string if "Text", boolean if "Boolean"
@@ -185,6 +203,13 @@ Finally, to use your user script you must configure the _scripts folder_ setting
 
 Once loaded, the user script will be available in the Add Step menu of Compile. Changes made to your user script will be automatically loaded after a short delay. If you use that script as a step, Longform will attempt to preserve your existing configuration (place in workflow, option values) whenever it reloads a user script. If it fails, or if your user script moves, your script folder changes, or the script is deleted, Longform will mark that step as invalid and you will have to remove or replace it before compiling is enabled.
 
+A few implementation details are worth knowing:
+
+- Scripts are evaluated in Obsidian's renderer using a CommonJS-style wrapper. A `require` function is provided only when Obsidian exposes `window.require`, which in practice means desktop; scripts that depend on Node modules will not work on mobile.
+- Longform converts the string values in `availableKinds` and option `type` to their internal enum values, but it does not validate them. Unknown or malformed values can produce an unusable step.
+- If a script fails to load, Longform logs the error to the developer console and skips that script; the others still load. If a loaded step throws during compilation, the error appears in the Compile tab's status line and in the developer console.
+- There is no separate plugin API for registering compile steps. The user script folder is the supported extension point.
+
 ## Workflows
 
 In Compile, steps are organized into workflows. Longform ships with a default workflow that demonstrates Compile and produces a simple formatted manuscript. Feel free to customize or delete the default workflow.
@@ -194,6 +219,17 @@ You can create new workflows to suit each of your projects. Each workflow has a 
 Workflows are vault-wide; if you change a workflow within a project, it will change for all projects that use that workflow.
 
 You can drag steps within a workflow to rearrange them.
+
+### Status and Errors
+
+Compile status appears inline at the bottom of the Compile tab, not in a modal:
+
+- While running, it shows `Step n/total (kind)`.
+- On success, it shows “Compiled manuscript.”, plays no modal, and shows an Obsidian Notice saying “Compile complete.” The status resets after a few seconds.
+- On failure, it shows the error followed by “See dev console for more details.” and resets after ten seconds. The underlying error and stack are logged to the developer console.
+- Workflow validation problems (for example a missing Join step or an unloaded step) are shown in the same status line and disable the Compile button.
+
+Steps do not have a supported way to return extra user-facing messages. To surface information, a step should write to the console, or use Obsidian APIs such as `Notice` directly.
 
 ## The Future
 
