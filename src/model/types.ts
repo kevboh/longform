@@ -99,6 +99,7 @@ export interface LongformPluginSettings {
   fallbackWaitEnabled: boolean;
   fallbackWaitTime: number;
   writeProperty: boolean;
+  uiLanguage: string;
   // DEPRECATED. To be removed in future, needed now for migrations.
   projects: {
     [path: string]: {
@@ -132,6 +133,7 @@ export const DEFAULT_SETTINGS: LongformPluginSettings = {
   waitForSync: false,
   fallbackWaitEnabled: true,
   fallbackWaitTime: 5,
+  uiLanguage: "auto",
 };
 
 export const TRACKED_SETTINGS_PATHS: (keyof LongformPluginSettings)[] = [
@@ -155,6 +157,7 @@ export const TRACKED_SETTINGS_PATHS: (keyof LongformPluginSettings)[] = [
   "fallbackWaitEnabled",
   "fallbackWaitTime",
   "writeProperty",
+  "uiLanguage",
 ];
 
 export const PASSTHROUGH_SAVE_SETTINGS_PATHS: (keyof LongformPluginSettings)[] =
@@ -175,4 +178,5 @@ export const PASSTHROUGH_SAVE_SETTINGS_PATHS: (keyof LongformPluginSettings)[] =
     "fallbackWaitEnabled",
     "fallbackWaitTime",
     "writeProperty",
+    "uiLanguage",
   ];

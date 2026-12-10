@@ -6,8 +6,9 @@
   "scripts": {
     "lint": "svelte-check --tsconfig tsconfig.json --fail-on-hints && eslint . --ext .ts",
     "test:unit": "vitest",
+    "i18n:check": "node scripts/i18n-check.mjs",
     "dev": "rollup --config rollup.config.js -w",
-    "build": "npm run lint && rollup --config rollup.config.js --environment BUILD:production"
+    "build": "npm run lint && npm run i18n:check && rollup --config rollup.config.js --environment BUILD:production"
   },
   "keywords": [],
   "author": "",

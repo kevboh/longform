@@ -14,6 +14,7 @@ import { FolderSuggest } from "./folder-suggest";
 import { DEFAULT_SESSION_FILE } from "src/model/types";
 import { FileSuggest } from "./file-suggest";
 import { syncSceneIndices } from "src/model/store-vault-sync";
+import { t, languageMode, LANG_MODES, LANG_LABELS, initLanguageMode } from "src/i18n";
 
 export class LongformSettingsTab extends PluginSettingTab {
   plugin: LongformPlugin;
@@ -34,8 +35,23 @@ export class LongformSettingsTab extends PluginSettingTab {
 
     containerEl.empty();
 
-    new Setting(containerEl).setName("Composition").setHeading();
-    new Setting(containerEl).setName("New scene template").addSearch((cb) => {
+    // ===== Language / 语言设置 =====
+    new Setting(containerEl).setName(t("Language")).setHeading();
+    new Setting(containerEl)
+      .setName(t("Interface language"))
+      .setDesc(t("Choose the display language. Bilingual modes show both Chinese and English. Changes apply immediately."))
+      .addDropdown((cb) => {
+        LANG_MODES.forEach((mode) => cb.addOption(mode, LANG_LABELS[mode]));
+        cb.setValue(get(languageMode)).onChange((value) => {
+          const mode = value as (typeof LANG_MODES)[number];
+          pluginSettings.update((s) => ({ ...s, uiLanguage: mode }));
+          initLanguageMode(mode);
+          this.display();
+        });
+      });
+
+    new Setting(containerEl).setName(t("Composition")).setHeading();
+    new Setting(containerEl).setName(t("New scene template")).addSearch((cb) => {
       new FileSuggest(this.app, cb.inputEl);
       cb.setPlaceholder("templates/Scene.md")
         .setValue(settings.sceneTemplate)
@@ -52,10 +68,8 @@ export class LongformSettingsTab extends PluginSettingTab {
     });
 
     new Setting(containerEl)
-      .setName("Show scene numbers in Scenes tab")
-      .setDesc(
-        "If on, shows numbers for scenes with subscenes separated by periods, e.g. 1.1.2. Create subscenes by dragging a scene to an indent under an existing scene, or us an indent command."
-      )
+      .setName(t("Show scene numbers in Scenes tab"))
+      .setDesc(t("If on, shows numbers for scenes with subscenes separated by periods, e.g. 1.1.2. Create subscenes by dragging a scene to an indent under an existing scene, or us an indent command."))
       .addToggle((cb) => {
         cb.setValue(settings.numberScenes);
         cb.onChange((value) => {
@@ -67,10 +81,8 @@ export class LongformSettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName("Write scene index to frontmatter")
-      .setDesc(
-        "If enabled, will add a scene index, and scene number, to the frontmatter of scene files."
-      )
+      .setName(t("Write scene index to frontmatter"))
+      .setDesc(t("If enabled, will add a scene index, and scene number, to the frontmatter of scene files."))
       .addToggle((toggle) => {
         toggle.setValue(settings.writeProperty);
         toggle.onChange((value) => {
@@ -84,13 +96,11 @@ export class LongformSettingsTab extends PluginSettingTab {
         });
       });
 
-    new Setting(containerEl).setName("Compile").setHeading();
+    new Setting(containerEl).setName(t("Compile")).setHeading();
 
     new Setting(containerEl)
-      .setName("User script step folder")
-      .setDesc(
-        ".js files in this folder will be available as User Script Steps in the Compile panel."
-      )
+      .setName(t("User script step folder"))
+      .setDesc(t(".js files in this folder will be available as User Script Steps in the Compile panel."))
       .addSearch((cb) => {
         new FolderSuggest(this.app, cb.inputEl);
         cb.setPlaceholder("my/script/steps/")
@@ -136,10 +146,10 @@ export class LongformSettingsTab extends PluginSettingTab {
         "User Script Steps are automatically loaded from this folder. Changes to .js files in this folder are synced with Longform after a slight delay. If your script does not appear here or in the Compile tab, you may have an error in your script—check the dev console for it.";
     });
 
-    new Setting(containerEl).setName("Word Counts & Sessions").setHeading();
+    new Setting(containerEl).setName(t("Word Counts & Sessions")).setHeading();
     new Setting(containerEl)
-      .setName("Show word counts in status bar")
-      .setDesc("Click the status item to show the focused note’s project.")
+      .setName(t("Show word counts in status bar"))
+      .setDesc(t("Click the status item to show the focused note’s project."))
       .addToggle((cb) => {
         cb.setValue(settings.showWordCountInStatusBar);
         cb.onChange((value) => {
@@ -150,10 +160,8 @@ export class LongformSettingsTab extends PluginSettingTab {
         });
       });
     new Setting(containerEl)
-      .setName("Start new writing sessions each day")
-      .setDesc(
-        "You can always manually start a new session by running the Longform: Start New Writing Session command. Turning this off will cause writing sessions to carry over across multiple days until you manually start a new one."
-      )
+      .setName(t("Start new writing sessions each day"))
+      .setDesc(t("You can always manually start a new session by running the Longform: Start New Writing Session command. Turning this off will cause writing sessions to carry over across multiple days until you manually start a new one."))
       .addToggle((cb) => {
         cb.setValue(settings.startNewSessionEachDay);
         cb.onChange((value) => {
@@ -164,8 +172,8 @@ export class LongformSettingsTab extends PluginSettingTab {
         });
       });
     new Setting(containerEl)
-      .setName("Session word count goal")
-      .setDesc("A number of words to target for a given writing session.")
+      .setName(t("Session word count goal"))
+      .setDesc(t("A number of words to target for a given writing session."))
       .addText((cb) => {
         cb.setValue(settings.sessionGoal.toString());
         cb.onChange((value) => {
@@ -176,10 +184,8 @@ export class LongformSettingsTab extends PluginSettingTab {
         });
       });
     new Setting(containerEl)
-      .setName("Goal applies to")
-      .setDesc(
-        "You can set your word count goal to target all Longform writing, or you can make each project or scene have its own discrete goal."
-      )
+      .setName(t("Goal applies to"))
+      .setDesc(t("You can set your word count goal to target all Longform writing, or you can make each project or scene have its own discrete goal."))
       .addDropdown((cb) => {
         cb.addOption("all", "words written across all projects");
         cb.addOption("project", "each project individually");
@@ -190,7 +196,7 @@ export class LongformSettingsTab extends PluginSettingTab {
         });
       });
     new Setting(containerEl)
-      .setName("Notify on goal reached")
+      .setName(t("Notify on goal reached"))
       .addToggle((cb) => {
         cb.setValue(settings.notifyOnGoal);
         cb.onChange((value) => {
@@ -198,10 +204,8 @@ export class LongformSettingsTab extends PluginSettingTab {
         });
       });
     new Setting(containerEl)
-      .setName("Count deletions against goal")
-      .setDesc(
-        "If on, deleting words will count as negative words written. You cannot go below zero for a session."
-      )
+      .setName(t("Count deletions against goal"))
+      .setDesc(t("If on, deleting words will count as negative words written. You cannot go below zero for a session."))
       .addToggle((cb) => {
         cb.setValue(settings.countDeletionsForGoal);
         cb.onChange((value) => {
@@ -212,8 +216,8 @@ export class LongformSettingsTab extends PluginSettingTab {
         });
       });
     new Setting(containerEl)
-      .setName("Sessions to keep")
-      .setDesc("Number of sessions to store locally.")
+      .setName(t("Sessions to keep"))
+      .setDesc(t("Number of sessions to store locally."))
       .addText((cb) => {
         cb.setValue(settings.keepSessionCount.toString());
         cb.onChange((value) => {
@@ -227,10 +231,8 @@ export class LongformSettingsTab extends PluginSettingTab {
         });
       });
     new Setting(containerEl)
-      .setName("Store session data")
-      .setDesc(
-        "Where your writing session data is stored. By default, data is stored alongside other Longform settings in the plugin’s data.json file. You may instead store it in a separate .json file in the plugin folder, or in a file in your vault. You may want to do this for selective sync or git reasons."
-      )
+      .setName(t("Store session data"))
+      .setDesc(t("Where your writing session data is stored. By default, data is stored alongside other Longform settings in the plugin’s data.json file. You may instead store it in a separate .json file in the plugin folder, or in a file in your vault. You may want to do this for selective sync or git reasons."))
       .addDropdown((cb) => {
         cb.addOption("data", "with Longform settings");
         cb.addOption(
@@ -258,10 +260,8 @@ export class LongformSettingsTab extends PluginSettingTab {
     }, 1000);
 
     const sessionFileStorageSettings = new Setting(containerEl)
-      .setName("Session storage file")
-      .setDesc(
-        "Location in your vault to store session JSON. Created if does not exist, overwritten if it does."
-      )
+      .setName(t("Session storage file"))
+      .setDesc(t("Location in your vault to store session JSON. Created if does not exist, overwritten if it does."))
       .addText((cb) => {
         cb.setPlaceholder(DEFAULT_SESSION_FILE);
         cb.setValue(settings.sessionFile ?? DEFAULT_SESSION_FILE);
@@ -274,11 +274,11 @@ export class LongformSettingsTab extends PluginSettingTab {
         settings.sessionStorage === "file" ? "flex" : "none";
     });
 
-    new Setting(containerEl).setName("Troubleshooting").setHeading();
+    new Setting(containerEl).setName(t("Troubleshooting")).setHeading();
 
     new Setting(containerEl)
-      .setName("Wait for Obsidian Sync")
-      .setDesc("Prevent Longform from running until Obsidian Sync completes its first sync. If you are using Sync, you may want to enable this if you experience issues with scenes disappearing or falsely being shown as new.")
+      .setName(t("Wait for Obsidian Sync"))
+      .setDesc(t("Prevent Longform from running until Obsidian Sync completes its first sync. If you are using Sync, you may want to enable this if you experience issues with scenes disappearing or falsely being shown as new."))
       .addToggle((cb) => {
         cb.setValue(settings.waitForSync);
         cb.onChange((value) => {
@@ -290,8 +290,8 @@ export class LongformSettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName("Enable fallback wait")
-      .setDesc("If sync status cannot be detected, wait for the time specified below before looking for scenes.")
+      .setName(t("Enable fallback wait"))
+      .setDesc(t("If sync status cannot be detected, wait for the time specified below before looking for scenes."))
       .addToggle((cb) => {
         cb.setValue(settings.fallbackWaitEnabled);
         cb.onChange((value) => {
@@ -303,8 +303,8 @@ export class LongformSettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName("Fallback wait time")
-      .setDesc("Time to wait in seconds if sync status cannot be detected.")
+      .setName(t("Fallback wait time"))
+      .setDesc(t("Time to wait in seconds if sync status cannot be detected."))
       .addText((cb) => {
         cb.setValue(settings.fallbackWaitTime.toString());
         cb.onChange((value) => {
@@ -318,7 +318,7 @@ export class LongformSettingsTab extends PluginSettingTab {
         });
       });
 
-    new Setting(containerEl).setName("Credits").setHeading();
+    new Setting(containerEl).setName(t("Credits")).setHeading();
 
     containerEl.createEl("p", {}, (el) => {
       el.innerHTML =
