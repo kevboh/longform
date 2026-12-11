@@ -6,7 +6,11 @@ import {
   makeBuiltinStep,
   typeMismatchError,
 } from "./abstract-compile-step";
-import { inlineFootnotes, processFootnotes } from "../footnote-utils";
+import {
+  inlineFootnotes,
+  processFootnotes,
+  processFootnotesInScenes,
+} from "../footnote-utils";
 
 /**
  * Keeps footnotes attached to each chapter. Issue #261:
@@ -48,13 +52,13 @@ export const FootnotesStep = makeBuiltinStep({
     }
     const prefix = String(context.optionValues["prefix"] ?? "$3-");
     const moveToEnd = context.optionValues["moveToEnd"] !== false;
+    const processedScenes = processFootnotesInScenes(
+      input as CompileSceneInput[],
+      { prefix, moveToEnd }
+    );
     return input.map((scene: CompileSceneInput, index: number) => ({
       ...scene,
-      contents: processFootnotes(scene.contents, {
-        prefix,
-        moveToEnd,
-        scene: { name: scene.name, ordinal: index, numbering: scene.numbering },
-      }),
+      contents: processedScenes[index].contents,
     }));
   },
 });
@@ -78,9 +82,9 @@ export const InlineFootnotesStep = makeBuiltinStep({
         id: "label",
         name: "Note label",
         description:
-          "Text shown inside the parentheses before each note, e.g. 注 or Note.",
+          "Leave blank to use a locale-appropriate label, or enter a custom label.",
         type: CompileStepOptionType.Text,
-        default: "注",
+        default: "",
       },
     ],
   },
@@ -88,10 +92,11 @@ export const InlineFootnotesStep = makeBuiltinStep({
     if (!Array.isArray(input)) {
       throw typeMismatchError("scene[]", typeof input, context);
     }
-    const label =
+    const configuredLabel =
       typeof context.optionValues["label"] === "string"
         ? (context.optionValues["label"] as string)
-        : "注";
+        : "";
+    const label = configuredLabel === "注" ? "" : configuredLabel;
     return input.map((scene: CompileSceneInput) => ({
       ...scene,
       contents: inlineFootnotes(scene.contents, label),

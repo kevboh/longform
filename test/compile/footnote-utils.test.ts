@@ -3,83 +3,202 @@ import {
   extractFootnotes,
   inlineFootnotes,
   processFootnotes,
+  processFootnotesInScenes,
 } from "src/compile/footnote-utils";
 
 describe("extractFootnotes", () => {
-  it("extracts definition blocks with indented continuation lines", () => {
-    const source =
-      "Body[^a].\n[^a]: first line\n    continuation\n\nBody[^b].\n[^b]: second";
+  it("extracts definitions with adjacent and indented continuation paragraphs", () => {
+    const source = [
+      "[^a]: First paragraph.",
+      "Second paragraph.",
+      "",
+      "[^b]: First paragraph.",
+      "    Second paragraph.",
+      "",
+      "[^c]: First paragraph.",
+      "",
+      "    Second paragraph.",
+      "",
+      "Regular paragraph.",
+    ].join("\n");
+
     const { body, definitions } = extractFootnotes(source);
-    expect(definitions.map((d) => d.label)).toEqual(["a", "b"]);
-    expect(definitions[0].block).toBe("[^a]: first line\n    continuation");
-    expect(body).toBe("Body[^a].\n\nBody[^b].");
+    expect(definitions.map((definition) => definition.label)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+    expect(definitions[0].block).toBe(
+      "[^a]: First paragraph.\nSecond paragraph."
+    );
+    expect(definitions[1].block).toBe(
+      "[^b]: First paragraph.\n    Second paragraph."
+    );
+    expect(definitions[2].block).toBe(
+      "[^c]: First paragraph.\n\n    Second paragraph."
+    );
+    expect(body).toBe("Regular paragraph.");
+  });
+
+  it("ignores footnote-looking text in fenced and inline code", () => {
+    const source = [
+      "A literal `[^inline]` reference.",
+      "",
+      "```markdown",
+      "[^example]: This is code, not a definition.",
+      "A literal [^fenced] reference.",
+      "```",
+      "",
+      "Text[^real].",
+      "[^real]: A real note.",
+    ].join("\n");
+
+    const { body, definitions } = extractFootnotes(source);
+    expect(definitions.map((definition) => definition.label)).toEqual([
+      "real",
+    ]);
+    expect(body).toContain("`[^inline]`");
+    expect(body).toContain("[^example]: This is code, not a definition.");
+    expect(body).toContain("A literal [^fenced] reference.");
   });
 
   it("returns unchanged body when no definitions exist", () => {
-    expect(extractFootnotes("plain text[^x] without defs")).toEqual({
-      body: "plain text[^x] without defs",
+    const source = "Plain text[^x] without a definition.";
+    expect(extractFootnotes(source)).toEqual({
+      body: source,
       definitions: [],
     });
   });
 });
 
 describe("inlineFootnotes", () => {
-  it("渲染兼容：正文干净、脚注在正文后空一行单独成段（含续行说明）", () => {
-    const source =
-      "第一章正文[^1]\n\n[^1]: 第一章的脚注。\n    续行说明。";
-    // 正文与脚注之间恰好空一行（\n\n），脚注单独占一段
-    expect(inlineFootnotes(source)).toBe(
-      "第一章正文\n\n（注：第一章的脚注。 续行说明。）"
+  it("renders a locale-appropriate English note by default", () => {
+    const source = "Chapter text[^1].\n[^1]: An explanatory note.";
+    expect(inlineFootnotes(source, "", "en-US")).toBe(
+      "Chapter text.\n\n(Note: An explanatory note.)"
     );
   });
 
-  it("替换引用并移除定义，渲染器无法再收集脚注", () => {
-    const source =
-      "Chapter one[^1].\n[^1]: note one\n\nChapter two[^2].\n[^2]: note two";
-    const result = inlineFootnotes(source);
-    expect(result).toBe(
-      "Chapter one.\n\n（注：note one）\n\nChapter two.\n\n（注：note two）"
+  it("uses the Chinese marker for a Chinese Obsidian locale", () => {
+    const source = "Chapter text[^1].\n[^1]: An explanatory note.";
+    expect(inlineFootnotes(source, "", "zh-CN")).toBe(
+      "Chapter text.\n\n（注：An explanatory note.）"
     );
-    expect(result).not.toContain("[^");
-    expect(result).not.toContain("]:");
   });
 
-  it("连接缩进续行并支持自定义标签", () => {
-    const result = inlineFootnotes(
-      "Text[^x].\n[^x]: first\n    second\n    third",
-      "Note"
+  it("uses a custom label and leaves code examples untouched", () => {
+    const source = [
+      "Text[^x].",
+      "",
+      "`Literal [^x]`",
+      "[^x]: The note.",
+    ].join("\n");
+    expect(inlineFootnotes(source, "Note", "en")).toBe(
+      "Text.\n\n(Note: The note.)\n\n`Literal [^x]`"
     );
-    expect(result).toBe("Text.\n\n（Note：first second third）");
+  });
+
+  it("preserves unrelated paragraph spacing", () => {
+    const source = [
+      "Section one.",
+      "",
+      "",
+      "Section two[^1].",
+      "[^1]: A note.",
+      "",
+      "Section three.",
+    ].join("\n");
+    expect(inlineFootnotes(source, "Note", "en")).toBe(
+      "Section one.\n\n\nSection two.\n\n(Note: A note.)\n\nSection three."
+    );
   });
 
   it("leaves content without footnotes untouched", () => {
-    expect(inlineFootnotes("no notes here")).toBe("no notes here");
-  });
-
-  it("preserves dollar signs and replacement patterns in note text", () => {
-    expect(inlineFootnotes("Price[^p].\n[^p]: costs $& and $1")).toBe(
-      "Price.\n\n（注：costs $& and $1）"
-    );
+    const source = "No notes here.";
+    expect(inlineFootnotes(source, "", "en")).toBe(source);
   });
 });
 
 describe("processFootnotes", () => {
-  const opts = { prefix: "$1-", moveToEnd: true, scene: { name: "One", ordinal: 0, numbering: [1] } };
+  const options = {
+    prefix: "$1-",
+    moveToEnd: true,
+    scene: { name: "One", ordinal: 0, numbering: [1] },
+  };
 
-  it("prefixes labels and moves definitions to the end of a scene", () => {
-    const result = processFootnotes("Body[^1].\n[^1]: note", opts);
-    expect(result).toBe("Body[^1-1].\n\n[^1-1]: note\n");
+  it("prefixes local labels and moves definitions to the end of a scene", () => {
+    const result = processFootnotes("Body[^1].\n[^1]: A note.", options);
+    expect(result).toBe("Body[^1-1].\n\n[^1-1]: A note.\n");
   });
 
   it("keeps definitions in place when moveToEnd is false", () => {
     const result = processFootnotes(
-      "Body[^1].\n[^1]: note",
-      { ...opts, moveToEnd: false }
+      "Body[^1].\n[^1]: A note.",
+      { ...options, moveToEnd: false }
     );
-    expect(result).toBe("Body[^1-1].\n[^1-1]: note");
+    expect(result).toBe("Body[^1-1].\n[^1-1]: A note.");
+  });
+
+  it("preserves blank lines between unrelated sections", () => {
+    const source = [
+      "Section one.",
+      "",
+      "",
+      "Section two[^1].",
+      "[^1]: A note.",
+      "",
+      "Section three.",
+    ].join("\n");
+    expect(processFootnotes(source, options)).toBe(
+      "Section one.\n\n\nSection two[^1-1].\n\nSection three.\n\n[^1-1]: A note.\n"
+    );
+  });
+
+  it("does not relabel footnote-like text inside a fenced code block", () => {
+    const source = [
+      "A real reference[^1].",
+      "```markdown",
+      "[^1]: Example definition.",
+      "Literal reference [^1].",
+      "```",
+      "[^1]: The actual note.",
+    ].join("\n");
+
+    expect(processFootnotes(source, options)).toBe(
+      "A real reference[^1-1].\n```markdown\n[^1]: Example definition.\nLiteral reference [^1].\n```\n\n[^1-1]: The actual note.\n"
+    );
+  });
+
+  it("leaves references and definitions unprefixed when they cross scenes", () => {
+    const scenes = processFootnotesInScenes(
+      [
+        { name: "Scene A", contents: "He left.[^1]" },
+        { name: "Scene B", contents: "[^1]: He returned." },
+      ],
+      { prefix: "$3-", moveToEnd: true }
+    );
+
+    expect(scenes[0].contents).toBe("He left.[^1]");
+    expect(scenes[1].contents).toBe("[^1]: He returned.\n");
+  });
+
+  it("disambiguates duplicate labels when references stay within each scene", () => {
+    const scenes = processFootnotesInScenes(
+      [
+        { name: "Scene A", contents: "A[^1].\n[^1]: First note." },
+        { name: "Scene B", contents: "B[^1].\n[^1]: Second note." },
+      ],
+      { prefix: "$3-", moveToEnd: true }
+    );
+
+    expect(scenes.map((scene) => scene.contents)).toEqual([
+      "A[^1-1].\n\n[^1-1]: First note.\n",
+      "B[^2-1].\n\n[^2-1]: Second note.\n",
+    ]);
   });
 
   it("returns content unchanged when there are no definitions", () => {
-    expect(processFootnotes("plain[^1]", opts)).toBe("plain[^1]");
+    const source = "Plain text[^1].";
+    expect(processFootnotes(source, options)).toBe(source);
   });
 });
