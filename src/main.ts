@@ -13,6 +13,7 @@ import once from "lodash/once";
 import pick from "lodash/pick";
 import { derived, type Unsubscriber } from "svelte/store";
 import { get } from "svelte/store";
+import { initLanguageMode } from "./i18n";
 
 import {
   VIEW_TYPE_LONGFORM_EXPLORER,
@@ -130,6 +131,7 @@ export default class LongformPlugin extends Plugin {
     });
 
     await this.loadSettings();
+    initLanguageMode();
     this.addSettingTab(new LongformSettingsTab(this.app, this));
 
     this.storeVaultSync = new StoreVaultSync(this.app);
