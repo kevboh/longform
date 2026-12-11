@@ -4,7 +4,10 @@ import {
   detectLanguage,
   initLanguageMode,
   languageMode,
+  resolveLocale,
+  SUPPORTED_LANGUAGES,
   t,
+  tData,
   translate,
 } from "src/i18n";
 
@@ -59,6 +62,31 @@ describe("i18n dynamic rules", () => {
   });
 });
 
+describe("interpolation templates", () => {
+  it("translates multi-placeholder messages", () => {
+    expect(translate("Step 2/5 (Compile)", "zh")).toBe("步骤 2/5（编译）");
+    expect(translate("Loaded 1 step:", "zh")).toBe("已加载 1 个步骤：");
+  });
+
+  it("keeps English source text for unsupported or missing templates", () => {
+    expect(translate("Will run 2 steps.", "en")).toBe("Will run 2 steps.");
+    expect(translate("Nothing matched here", "zh")).toBe("Nothing matched here");
+  });
+});
+
+describe("language registry", () => {
+  it("exposes registered languages from the dictionary files", () => {
+    expect(SUPPORTED_LANGUAGES).toContain("en");
+    expect(SUPPORTED_LANGUAGES).toContain("zh");
+  });
+
+  it("resolves locales by short code without touching runtime code", () => {
+    expect(resolveLocale("zh-CN")).toBe("zh");
+    expect(resolveLocale("zh_TW")).toBe("zh");
+    expect(resolveLocale("fr-FR")).toBe("en");
+  });
+});
+
 describe("Obsidian language detection", () => {
   it("maps Obsidian's Chinese locale to Chinese", () => {
     globals.window = { moment: { locale: () => "zh-cn" } };
@@ -85,5 +113,25 @@ describe("Obsidian language detection", () => {
     initLanguageMode();
     expect(get(languageMode)).toBe("en");
     expect(t("Compile")).toBe("Compile");
+  });
+});
+
+describe("tData — data labels use a single language", () => {
+  it("maps the canonical English value to Chinese in Chinese mode", () => {
+    globals.window = { moment: { locale: () => "zh" } };
+    initLanguageMode();
+    expect(tData("Note")).toBe("注");
+  });
+
+  it("keeps the English value in English mode", () => {
+    globals.window = { moment: { locale: () => "en" } };
+    initLanguageMode();
+    expect(tData("Note")).toBe("Note");
+  });
+
+  it("returns custom labels unchanged", () => {
+    globals.window = { moment: { locale: () => "zh" } };
+    initLanguageMode();
+    expect(tData("说明")).toBe("说明");
   });
 });

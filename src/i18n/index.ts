@@ -1,28 +1,40 @@
 /**
  * Source-level internationalization for Longform.
  *
- * Dictionary keys are the original English UI strings (see locales.ts). The
- * active language follows Obsidian's interface language; unsupported locales
- * fall back to English, the source language of this plugin.
+ * Dictionary keys are the original English UI strings (or interpolation
+ * templates with `{placeholders}`). The active language follows Obsidian's
+ * interface language; unsupported locales fall back to English, the source
+ * language of this plugin. Missing translations always fall back to English.
  *
  * Svelte components use `$tr("...")` for reactive lookups. Plain TypeScript
- * uses `t("...")` for one-off lookups.
+ * uses `t("...")` for one-off lookups, and `tData("...")` for labels that are
+ * written into user content.
  */
 import { derived, get, writable, type Readable, type Writable } from "svelte/store";
-import { ZH } from "./locales";
+import { getDictionary, SUPPORTED_LANGUAGES, type LangCode } from "./locales";
 
-export type LangMode = "zh" | "en";
+export type LangMode = LangCode;
+export { SUPPORTED_LANGUAGES, type LangCode };
 
 /** Active language, initialized from Obsidian when the plugin loads. */
 export const languageMode: Writable<LangMode> = writable<LangMode>("en");
 
 /**
+ * Resolve a locale string (e.g. "zh-CN", "fr") to a supported language.
+ * Unknown locales use English. Adding a language only requires registering a
+ * dictionary in `./locales`; this function needs no change.
+ */
+export function resolveLocale(locale: string): LangMode {
+  const primary = (locale || "").toLowerCase().replace(/_/g, "-").split("-")[0];
+  return (SUPPORTED_LANGUAGES as string[]).indexOf(primary) >= 0
+    ? (primary as LangMode)
+    : "en";
+}
+
+/**
  * Resolve Obsidian's interface language to a supported mode.
- *
  * Obsidian reports its locale through moment; i18next and the browser locale
- * are used as fallbacks. Unknown locales use English: all source strings are
- * already English, and persisting a separate choice would let Longform drift
- * away from the language Obsidian is actually using.
+ * are used as fallbacks.
  */
 export function detectLanguage(): LangMode {
   let locale = "";
@@ -37,8 +49,7 @@ export function detectLanguage(): LangMode {
   if (!locale && typeof navigator !== "undefined" && navigator.language) {
     locale = navigator.language;
   }
-  const primary = locale.toLowerCase().replace(/_/g, "-").split("-")[0];
-  return primary === "zh" ? "zh" : "en";
+  return resolveLocale(locale);
 }
 
 /** Call on plugin load. */
@@ -51,151 +62,165 @@ function normalize(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-interface DynamicRule {
+interface DynamicPattern {
   re: RegExp;
-  zh: (m: RegExpMatchArray, mode: LangMode) => string;
-  en: (m: RegExpMatchArray) => string;
+  template: string;
+  params: (m: RegExpMatchArray, lang: LangMode) => Record<string, string>;
 }
 
-/** Pattern-based translations for runtime text (counts, names, step types). */
-const DYNAMIC_RULES: DynamicRule[] = [
+/**
+ * Pattern-based translations for runtime text. Each pattern has one template
+ * key; translations live in the language dictionaries, so a new language does
+ * not need new code here.
+ */
+const DYNAMIC_PATTERNS: DynamicPattern[] = [
   {
     re: /^Delete (.+)\?$/,
-    zh: (m, mode) => `删除「${translate(m[1], mode)}」？`,
-    en: (m) => `Delete ${m[1]}?`,
+    template: "Delete {name}?",
+    params: (m, lang) => ({ name: translate(m[1], lang) }),
   },
   {
     re: /^Rename "(.+)"$/,
-    zh: (m, mode) => `重命名「${translate(m[1], mode)}」`,
-    en: (m) => `Rename "${m[1]}"`,
+    template: 'Rename "{name}"',
+    params: (m, lang) => ({ name: translate(m[1], lang) }),
   },
   {
     re: /^Delete "(.+)"$/,
-    zh: (m, mode) => `删除「${translate(m[1], mode)}」`,
-    en: (m) => `Delete "${m[1]}"`,
+    template: 'Delete "{name}"',
+    params: (m, lang) => ({ name: translate(m[1], lang) }),
   },
   {
     re: /^New Draft of (.+)$/,
-    zh: (m, mode) => `新建「${translate(m[1], mode)}」的草稿`,
-    en: (m) => `New Draft of ${m[1]}`,
+    template: "New Draft of {name}",
+    params: (m, lang) => ({ name: translate(m[1], lang) }),
   },
   {
     re: /^Longform has found (\d+) new files? in your scenes folder\.$/,
-    zh: (m) => `Longform 在场景文件夹中发现了 ${m[1]} 个新文件。`,
-    en: (m) => `Longform has found ${m[1]} new file${m[1] === "1" ? "" : "s"} in your scenes folder.`,
+    template: "Longform has found {count} new files in your scenes folder.",
+    params: (m) => ({ count: m[1] }),
   },
   {
     re: /^Will run (\d+) steps?\.$/,
-    zh: (m) => `将执行 ${m[1]} 个步骤。`,
-    en: (m) => `Will run ${m[1]} steps.`,
+    template: "Will run {count} steps.",
+    params: (m) => ({ count: m[1] }),
   },
   {
     re: /^(\d+) words written across all projects$/,
-    zh: (m) => `所有项目共写了 ${m[1]} 字`,
-    en: (m) => `${m[1]} words written across all projects`,
+    template: "{count} words written across all projects",
+    params: (m) => ({ count: m[1] }),
   },
   {
     re: /^Step (\d+)\/(\d+) \((.+)\)$/,
-    zh: (m, mode) => `步骤 ${m[1]}/${m[2]}（${translate(m[3], mode)}）`,
-    en: (m) => `Step ${m[1]}/${m[2]} (${m[3]})`,
+    template: "Step {current}/{total} ({name})",
+    params: (m, lang) => ({
+      current: m[1],
+      total: m[2],
+      name: translate(m[3], lang),
+    }),
   },
   {
     re: /^Loaded (\d+) steps?:$/,
-    zh: (m) => `已加载 ${m[1]} 个步骤：`,
-    en: (m) => `Loaded ${m[1]} step${m[1] === "1" ? "" : "s"}:`,
+    template: "Loaded {count} steps:",
+    params: (m) => ({ count: m[1] }),
   },
   {
     re: /^(.+) — See dev console for more details\.$/,
-    zh: (m, mode) => `${translate(m[1], mode)} — 查看开发者控制台了解更多详情。`,
-    en: (m) => `${m[1]} — See dev console for more details.`,
+    template: "{name} — See dev console for more details.",
+    params: (m, lang) => ({ name: translate(m[1], lang) }),
   },
   {
     re: /^Backed up to (.+)$/,
-    zh: (m) => `已备份到 ${m[1]}`,
-    en: (m) => `Backed up to ${m[1]}`,
+    template: "Backed up to {path}",
+    params: (m) => ({ path: m[1] }),
   },
   {
     re: /^Workflow exported to (.+)$/,
-    zh: (m) => `工作流已导出到 ${m[1]}`,
-    en: (m) => `Workflow exported to ${m[1]}`,
+    template: "Workflow exported to {path}",
+    params: (m) => ({ path: m[1] }),
   },
   {
     re: /^Imported workflow "(.+)"$/,
-    zh: (m, mode) => `已导入工作流「${translate(m[1], mode)}」`,
-    en: (m) => `Imported workflow "${m[1]}"`,
+    template: 'Imported workflow "{name}"',
+    params: (m, lang) => ({ name: translate(m[1], lang) }),
   },
   {
     re: /^Added template "(.+)"$/,
-    zh: (m, mode) => `已添加模板「${translate(m[1], mode)}」`,
-    en: (m) => `Added template "${m[1]}"`,
+    template: 'Added template "{name}"',
+    params: (m, lang) => ({ name: translate(m[1], lang) }),
   },
   {
     re: /^Restored workflow "(.+)"$/,
-    zh: (m, mode) => `已恢复工作流「${translate(m[1], mode)}」`,
-    en: (m) => `Restored workflow "${m[1]}"`,
+    template: 'Restored workflow "{name}"',
+    params: (m, lang) => ({ name: translate(m[1], lang) }),
   },
   {
     re: /^Move to: (.+)$/,
-    zh: (m) => `移动到：${m[1]}`,
-    en: (m) => `Move to: ${m[1]}`,
+    template: "Move to: {name}",
+    params: (m) => ({ name: m[1] }),
   },
   {
     re: /^Cannot add step: (.+)$/,
-    zh: (m, mode) => `无法添加步骤：${translate(m[1], mode)}`,
-    en: (m) => `Cannot add step: ${m[1]}`,
+    template: "Cannot add step: {name}",
+    params: (m, lang) => ({ name: translate(m[1], lang) }),
   },
   {
     re: /^Cannot move step here: (.+)$/,
-    zh: (m, mode) => `无法将步骤移动到这里：${translate(m[1], mode)}`,
-    en: (m) => `Cannot move step here: ${m[1]}`,
+    template: "Cannot move step here: {name}",
+    params: (m, lang) => ({ name: translate(m[1], lang) }),
   },
   {
     re: /^Stats exported to (.+)$/,
-    zh: (m) => `统计已导出到 ${m[1]}`,
-    en: (m) => `Stats exported to ${m[1]}`,
+    template: "Stats exported to {path}",
+    params: (m) => ({ path: m[1] }),
   },
   {
     re: /^Export failed: (.+)$/,
-    zh: (m) => `导出失败：${m[1]}`,
-    en: (m) => `Export failed: ${m[1]}`,
+    template: "Export failed: {detail}",
+    params: (m) => ({ detail: m[1] }),
   },
   {
     re: /^Import failed: (.+)$/,
-    zh: (m) => `导入失败：${m[1]}`,
-    en: (m) => `Import failed: ${m[1]}`,
+    template: "Import failed: {detail}",
+    params: (m) => ({ detail: m[1] }),
   },
 ];
 
+function interpolate(template: string, params: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    Object.prototype.hasOwnProperty.call(params, name) ? params[name] : match
+  );
+}
+
 /**
  * Translate a UI string. Leading and trailing whitespace is preserved.
- * English mode returns the source text unchanged.
+ * English mode returns the source text unchanged; any missing translation
+ * falls back to the English source text.
  */
-export function translate(text: string, mode: LangMode): string {
+export function translate(text: string, lang: LangMode): string {
   if (typeof text !== "string") return text;
   if (!text.trim()) return text;
 
   const lead = (text.match(/^\s*/) || [""])[0];
   const trail = (text.match(/\s*$/) || [""])[0];
   const key = normalize(text);
-  const pick = (k: string): string | undefined =>
-    Object.prototype.hasOwnProperty.call(ZH, k) ? ZH[k] : undefined;
-  const zhOf = (k: string): string | undefined =>
-    pick(k) !== undefined ? pick(k) : pick(text.trim()) !== undefined ? pick(text.trim()) : pick(text);
+  const dict = getDictionary(lang);
+  const lookup = (k: string): string | undefined =>
+    Object.prototype.hasOwnProperty.call(dict, k) ? dict[k] : undefined;
 
   // Exact dictionary match. Empty translations are valid (e.g. "A" -> "").
-  const zhExact = zhOf(key);
-  const hasEntry = zhExact !== undefined && zhExact !== key;
-  if (hasEntry) {
-    return mode === "zh" ? lead + zhExact + trail : text;
+  const exact = lookup(key);
+  if (exact !== undefined && exact !== key) {
+    return lead + exact + trail;
   }
 
-  // Pattern-based matches.
-  for (const rule of DYNAMIC_RULES) {
-    const m = key.match(rule.re);
-    if (m) {
-      const out = mode === "zh" ? rule.zh(m, mode) : rule.en(m);
-      return lead + out + trail;
-    }
+  // Pattern-based matches use templates shared by all languages.
+  for (const pattern of DYNAMIC_PATTERNS) {
+    const m = key.match(pattern.re);
+    if (!m) continue;
+    if (lang === "en") return text;
+    const template = lookup(pattern.template);
+    if (template === undefined || template === pattern.template) return text;
+    return lead + interpolate(template, pattern.params(m, lang)) + trail;
   }
 
   return text;
@@ -204,6 +229,16 @@ export function translate(text: string, mode: LangMode): string {
 /** One-shot translation for TS code (commands, notices, settings). */
 export function t(text: string): string {
   return translate(text, get(languageMode));
+}
+
+/**
+ * Translate data-class labels (e.g. footnote labels written into notes).
+ * Unlike t(), this always returns a single value in the active language, so
+ * translation scaffolding never leaks into user content.
+ */
+export function tData(text: string): string {
+  const dict = getDictionary(get(languageMode));
+  return Object.prototype.hasOwnProperty.call(dict, text) ? dict[text] || text : text;
 }
 
 /** Reactive translation store for Svelte components: `{$tr("...")}`. */
