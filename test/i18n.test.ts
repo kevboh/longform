@@ -1,5 +1,21 @@
-import { describe, expect, it } from "vitest";
-import { translate } from "src/i18n";
+import { afterEach, describe, expect, it } from "vitest";
+import { get } from "svelte/store";
+import {
+  detectLanguage,
+  initLanguageMode,
+  languageMode,
+  t,
+  translate,
+} from "src/i18n";
+
+const globals = globalThis as any;
+const originalWindow = globals.window;
+
+afterEach(() => {
+  if (originalWindow === undefined) delete globals.window;
+  else globals.window = originalWindow;
+  languageMode.set("en");
+});
 
 describe("i18n exact dictionary", () => {
   it("translates known UI strings in Chinese", () => {
@@ -11,12 +27,7 @@ describe("i18n exact dictionary", () => {
     expect(translate("Compile", "en")).toBe("Compile");
   });
 
-  it("renders bilingual modes in the configured order", () => {
-    expect(translate("Compile", "zh-en")).toBe("编译 / Compile");
-    expect(translate("Compile", "en-zh")).toBe("Compile / 编译");
-  });
-
-  it("folds whitespace before lookup", () => {
+  it("folds whitespace before lookup but preserves it in the output", () => {
     expect(translate("  Compile  ", "zh")).toBe("  编译  ");
   });
 });
@@ -24,7 +35,7 @@ describe("i18n exact dictionary", () => {
 describe("i18n dynamic rules", () => {
   it("translates Rename/Delete with a quoted name", () => {
     expect(translate('Rename "Default Workflow"', "zh")).toBe(
-      '重命名「默认工作流」'
+      "重命名「默认工作流」"
     );
     expect(translate('Delete "My Workflow"', "zh")).toBe("删除「My Workflow」");
   });
@@ -36,20 +47,43 @@ describe("i18n dynamic rules", () => {
 
   it("translates workflow messages", () => {
     expect(translate('Imported workflow "Novel Chapters"', "zh")).toBe(
-      '已导入工作流「小说分章」'
+      "已导入工作流「小说分章」"
     );
     expect(translate("Move to: Draft B", "zh")).toBe("移动到：Draft B");
-  });
-
-  it("translated dynamic rules also work in bilingual mode", () => {
-    const out = translate("Will run 2 steps.", "zh-en");
-    expect(out).toContain("将执行 2 个步骤");
-    expect(out).toContain("Will run 2 steps.");
   });
 
   it("returns unknown text unchanged", () => {
     expect(translate("Some untranslated string 42", "zh")).toBe(
       "Some untranslated string 42"
     );
+  });
+});
+
+describe("Obsidian language detection", () => {
+  it("maps Obsidian's Chinese locale to Chinese", () => {
+    globals.window = { moment: { locale: () => "zh-cn" } };
+    expect(detectLanguage()).toBe("zh");
+  });
+
+  it("falls back to English for unsupported locales", () => {
+    globals.window = { moment: { locale: () => "fr" } };
+    expect(detectLanguage()).toBe("en");
+  });
+
+  it("uses i18next as a fallback when moment is unavailable", () => {
+    globals.window = { i18next: { language: "zh-TW" } };
+    expect(detectLanguage()).toBe("zh");
+  });
+
+  it("initializes the active language from Obsidian on load", () => {
+    globals.window = { moment: { locale: () => "zh" } };
+    initLanguageMode();
+    expect(get(languageMode)).toBe("zh");
+    expect(t("Compile")).toBe("编译");
+
+    globals.window = { moment: { locale: () => "de" } };
+    initLanguageMode();
+    expect(get(languageMode)).toBe("en");
+    expect(t("Compile")).toBe("Compile");
   });
 });

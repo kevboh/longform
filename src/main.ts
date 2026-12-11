@@ -131,7 +131,7 @@ export default class LongformPlugin extends Plugin {
     });
 
     await this.loadSettings();
-    initLanguageMode(get(pluginSettings).uiLanguage);
+    initLanguageMode();
     this.addSettingTab(new LongformSettingsTab(this.app, this));
 
     this.storeVaultSync = new StoreVaultSync(this.app);

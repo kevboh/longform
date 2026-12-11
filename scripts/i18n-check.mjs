@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * i18n 一致性审计：
- *   1. 收集 locales.ts 中的所有词典 key
- *   2. 收集源码中 t() / $tr() / tr() 的字面量调用
- *   3. 报告缺失 key（构建失败）与未使用 key（仅提示）
- *   4. 报告编译步骤 name/description、工作流模板 description 中未进词典的文案
+ * Standalone i18n consistency audit (not part of the build):
+ *   1. Collect all dictionary keys from locales.ts
+ *   2. Collect literal t() / $tr() / tr() calls in source files
+ *   3. Report missing keys (exit 1) and unused keys (informational only)
+ *   4. Report step name/description strings that are not in the dictionary
  *
- * 用法：npm run i18n:check
+ * Usage: npm run i18n:check
  */
 import fs from "fs";
 import path from "path";
@@ -33,7 +33,7 @@ const dictionaryKeys = new Set(
   )
 );
 
-// 动态规则只需检查字面量调用，模板字符串（含 ${}）跳过。
+// Dynamic rules are covered by literal calls; skip template strings with ${}.
 const used = new Map();
 for (const file of sourceFiles) {
   const content = fs.readFileSync(file, "utf8");
@@ -45,7 +45,7 @@ for (const file of sourceFiles) {
   }
 }
 
-// 编译步骤的 name / description 字面量（必须通过 $tr 翻译）。
+// Compile step name / description literals (these must go through $tr).
 const stepStringKeys = [];
 for (const file of sourceFiles.filter((f) => /steps\/.*\.ts$/.test(f))) {
   const content = fs.readFileSync(file, "utf8");

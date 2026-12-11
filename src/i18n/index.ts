@@ -1,73 +1,52 @@
 /**
- * Longform 源码级 i18n 模块。
+ * Source-level internationalization for Longform.
  *
- * - 词典以英文界面原文为 key（见 locales.ts）。
- * - 支持 5 种模式：auto / zh / en / zh-en / en-zh。
- * - Svelte 组件使用 `{$tr("...")}` 获得响应式翻译（语言切换即时刷新）。
- * - 普通 TS 代码使用 `t("...")` 读取当前语言的一次性翻译。
+ * Dictionary keys are the original English UI strings (see locales.ts). The
+ * active language follows Obsidian's interface language; unsupported locales
+ * fall back to English, the source language of this plugin.
+ *
+ * Svelte components use `$tr("...")` for reactive lookups. Plain TypeScript
+ * uses `t("...")` for one-off lookups.
  */
 import { derived, get, writable, type Readable, type Writable } from "svelte/store";
 import { ZH } from "./locales";
 
-export type LangMode = "auto" | "zh" | "en" | "zh-en" | "en-zh";
+export type LangMode = "zh" | "en";
 
-export const LANG_MODES: LangMode[] = ["auto", "zh", "en", "zh-en", "en-zh"];
+/** Active language, initialized from Obsidian when the plugin loads. */
+export const languageMode: Writable<LangMode> = writable<LangMode>("en");
 
-export const LANG_LABELS: Record<LangMode, string> = {
-  auto: "自动识别 / Auto",
-  zh: "简体中文",
-  en: "English",
-  "zh-en": "中英双语 · 中文在前（中文 / English）",
-  "en-zh": "中英双语 · English first（English / 中文）",
-};
-
-const VALID_MODES: LangMode[] = LANG_MODES;
-
-/** 语言模式 store。由插件 onload 时从设置初始化。 */
-export const languageMode: Writable<LangMode> = writable<LangMode>("auto");
-
-function isValidMode(v: unknown): v is LangMode {
-  return typeof v === "string" && VALID_MODES.indexOf(v as LangMode) >= 0;
-}
-
-/** 供插件启动时调用：从持久化设置载入语言模式。 */
-export function initLanguageMode(saved: unknown): void {
-  languageMode.set(isValidMode(saved) ? saved : "auto");
-}
-
-function detectSystemLang(): "zh" | "en" {
-  // Obsidian 使用 window.moment.locale() 反映界面语言；回退到浏览器语言。
-  const w = typeof window !== "undefined" ? (window as any) : null;
-  if (w && w.moment && typeof w.moment.locale === "function") {
-    const l = String(w.moment.locale()).split("-")[0].toLowerCase();
-    if (l === "zh") return "zh";
-    if (l === "en") return "en";
+/**
+ * Resolve Obsidian's interface language to a supported mode.
+ *
+ * Obsidian reports its locale through moment; i18next and the browser locale
+ * are used as fallbacks. Unknown locales use English: all source strings are
+ * already English, and persisting a separate choice would let Longform drift
+ * away from the language Obsidian is actually using.
+ */
+export function detectLanguage(): LangMode {
+  let locale = "";
+  if (typeof window !== "undefined") {
+    const w = window as any;
+    if (w.moment && typeof w.moment.locale === "function") {
+      locale = String(w.moment.locale());
+    } else if (w.i18next && typeof w.i18next.language === "string") {
+      locale = w.i18next.language;
+    }
   }
-  if (typeof navigator !== "undefined" && navigator.language) {
-    const l = navigator.language.split("-")[0].toLowerCase();
-    if (l === "zh") return "zh";
+  if (!locale && typeof navigator !== "undefined" && navigator.language) {
+    locale = navigator.language;
   }
-  return "en";
+  const primary = locale.toLowerCase().replace(/_/g, "-").split("-")[0];
+  return primary === "zh" ? "zh" : "en";
 }
 
-function baseLang(mode: LangMode): "zh" | "en" {
-  if (mode === "zh" || mode === "zh-en") return "zh";
-  if (mode === "en" || mode === "en-zh") return "en";
-  return detectSystemLang();
+/** Call on plugin load. */
+export function initLanguageMode(): void {
+  languageMode.set(detectLanguage());
 }
 
-function isBilingual(mode: LangMode): boolean {
-  return mode === "zh-en" || mode === "en-zh";
-}
-
-function bilingualValue(zh: string, en: string, mode: LangMode): string {
-  if (zh !== en && zh && en) {
-    return mode === "zh-en" ? `${zh} / ${en}` : `${en} / ${zh}`;
-  }
-  return mode === "en-zh" && zh ? zh : en || zh;
-}
-
-/** 归一化：折叠换行与多余空白，便于用多行源码字符串命中单行词典 key。 */
+/** Collapse whitespace so multiline source strings can match single-line keys. */
 function normalize(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
@@ -78,7 +57,7 @@ interface DynamicRule {
   en: (m: RegExpMatchArray) => string;
 }
 
-/** 运行时动态文案（含数字/名称/步骤类型）的模式化翻译。 */
+/** Pattern-based translations for runtime text (counts, names, step types). */
 const DYNAMIC_RULES: DynamicRule[] = [
   {
     re: /^Delete (.+)\?$/,
@@ -187,7 +166,10 @@ const DYNAMIC_RULES: DynamicRule[] = [
   },
 ];
 
-/** 核心翻译：接受原文（可含换行空白），按当前模式返回目标文本。 */
+/**
+ * Translate a UI string. Leading and trailing whitespace is preserved.
+ * English mode returns the source text unchanged.
+ */
 export function translate(text: string, mode: LangMode): string {
   if (typeof text !== "string") return text;
   if (!text.trim()) return text;
@@ -195,38 +177,23 @@ export function translate(text: string, mode: LangMode): string {
   const lead = (text.match(/^\s*/) || [""])[0];
   const trail = (text.match(/\s*$/) || [""])[0];
   const key = normalize(text);
-  const base = baseLang(mode);
-  const bilingual = isBilingual(mode);
   const pick = (k: string): string | undefined =>
     Object.prototype.hasOwnProperty.call(ZH, k) ? ZH[k] : undefined;
   const zhOf = (k: string): string | undefined =>
     pick(k) !== undefined ? pick(k) : pick(text.trim()) !== undefined ? pick(text.trim()) : pick(text);
-  const enOf = (k: string): string => k;
 
-  // 1) 精确词典命中（含多行归一化）
-  //    注意：允许空字符串翻译（中文里去掉英文冠词，如 "A" -> ""）。
+  // Exact dictionary match. Empty translations are valid (e.g. "A" -> "").
   const zhExact = zhOf(key);
   const hasEntry = zhExact !== undefined && zhExact !== key;
   if (hasEntry) {
-    if (bilingual) {
-      // 空翻译在双语模式下退化为仅英文，避免出现 " / A"。
-      return zhExact === "" ? lead + enOf(key) + trail : lead + bilingualValue(zhExact, enOf(key), mode) + trail;
-    }
-    if (base === "zh") return lead + zhExact + trail;
-    return text; // 英文模式直接保留原文
+    return mode === "zh" ? lead + zhExact + trail : text;
   }
 
-  // 2) 动态规则
+  // Pattern-based matches.
   for (const rule of DYNAMIC_RULES) {
     const m = key.match(rule.re);
     if (m) {
-      const zhv = rule.zh(m, mode);
-      const env = rule.en(m);
-      const out = bilingual
-        ? bilingualValue(zhv, env, mode)
-        : base === "zh"
-        ? zhv
-        : env;
+      const out = mode === "zh" ? rule.zh(m, mode) : rule.en(m);
       return lead + out + trail;
     }
   }
@@ -234,12 +201,12 @@ export function translate(text: string, mode: LangMode): string {
   return text;
 }
 
-/** 非响应式一次性翻译（供 TS/命令/通知/设置页使用）。 */
+/** One-shot translation for TS code (commands, notices, settings). */
 export function t(text: string): string {
   return translate(text, get(languageMode));
 }
 
-/** 响应式翻译 store（供 Svelte 组件使用：`{$tr("...")}`）。 */
+/** Reactive translation store for Svelte components: `{$tr("...")}`. */
 export const tr: Readable<(text: string) => string> = derived(
   languageMode,
   ($mode) => (text: string) => translate(text, $mode)

@@ -14,12 +14,12 @@ import { FolderSuggest } from "./folder-suggest";
 import { DEFAULT_SESSION_FILE } from "src/model/types";
 import { FileSuggest } from "./file-suggest";
 import { syncSceneIndices } from "src/model/store-vault-sync";
-import { t, languageMode, LANG_MODES, LANG_LABELS, initLanguageMode } from "src/i18n";
+import { t } from "src/i18n";
 
 export class LongformSettingsTab extends PluginSettingTab {
   plugin: LongformPlugin;
-  private unsubscribeUserScripts: Unsubscriber;
-  private unsubscribeSettings: Unsubscriber;
+  private unsubscribeUserScripts?: Unsubscriber;
+  private unsubscribeSettings?: Unsubscriber;
   private stepsSummary: HTMLElement;
   private stepsList: HTMLUListElement;
 
@@ -28,27 +28,25 @@ export class LongformSettingsTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
+  /**
+   * display() can be called repeatedly while the tab is open. Drop the old
+   * store subscriptions first so rebuilding the pane cannot leak listeners.
+   */
+  private clearSubscriptions(): void {
+    this.unsubscribeUserScripts?.();
+    this.unsubscribeSettings?.();
+    this.unsubscribeUserScripts = undefined;
+    this.unsubscribeSettings = undefined;
+  }
+
   display(): void {
+    this.clearSubscriptions();
+
     const settings = get(pluginSettings);
 
     const { containerEl } = this;
 
     containerEl.empty();
-
-    // ===== Language / 语言设置 =====
-    new Setting(containerEl).setName(t("Language")).setHeading();
-    new Setting(containerEl)
-      .setName(t("Interface language"))
-      .setDesc(t("Choose the display language. Bilingual modes show both Chinese and English. Changes apply immediately."))
-      .addDropdown((cb) => {
-        LANG_MODES.forEach((mode) => cb.addOption(mode, LANG_LABELS[mode]));
-        cb.setValue(get(languageMode)).onChange((value) => {
-          const mode = value as (typeof LANG_MODES)[number];
-          pluginSettings.update((s) => ({ ...s, uiLanguage: mode }));
-          initLanguageMode(mode);
-          this.display();
-        });
-      });
 
     new Setting(containerEl).setName(t("Composition")).setHeading();
     new Setting(containerEl).setName(t("New scene template")).addSearch((cb) => {
@@ -335,7 +333,6 @@ export class LongformSettingsTab extends PluginSettingTab {
   }
 
   hide(): void {
-    this.unsubscribeUserScripts();
-    this.unsubscribeSettings();
+    this.clearSubscriptions();
   }
 }
