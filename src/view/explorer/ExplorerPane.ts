@@ -6,6 +6,7 @@ import {
   WorkspaceLeaf,
   type PaneType,
   Scope,
+  type ViewStateResult,
 } from "obsidian";
 import type { CompileStatus, Workflow } from "src/compile";
 import { compile, CompileStepKind } from "src/compile";
@@ -18,6 +19,7 @@ import { scenePath } from "src/model/scene-navigation";
 import { migrate } from "src/model/migration";
 import { get } from "svelte/store";
 import { drafts, pluginSettings, selectedDraft } from "src/model/stores";
+import { draftsSortDirection } from "src/model/stores";
 import { insertScene } from "src/model/draft-utils";
 import NewDraftModal from "src/view/project-lifecycle/new-draft-modal";
 import { UndoManager } from "../undo/undo-manager";
@@ -45,6 +47,20 @@ export class ExplorerPane extends ItemView {
 
   getIcon(): string {
     return ICON_NAME;
+  }
+
+  getState(): any {
+    return {
+      draftsSortDirection: get(draftsSortDirection),
+    };
+  }
+
+  async setState(state: any, result: ViewStateResult): Promise<void> {
+    const direction = state?.draftsSortDirection;
+    if (direction === "asc" || direction === "desc") {
+      draftsSortDirection.set(direction);
+    }
+    await super.setState(state, result);
   }
 
   async onOpen(): Promise<void> {
@@ -237,6 +253,25 @@ export class ExplorerPane extends ItemView {
         item.setIcon("pencil");
         item.onClick(action);
       });
+      menu.showAtPosition({ x, y });
+    });
+    context.set("showDraftSortMenu", (x: number, y: number) => {
+      const menu = new Menu();
+      const choices = [
+        { value: "asc" as const, label: "Name, A to Z" },
+        { value: "desc" as const, label: "Name, Z to A" },
+      ];
+      for (const choice of choices) {
+        menu.addItem((item) =>
+          item
+            .setTitle(choice.label)
+            .setChecked(get(draftsSortDirection) === choice.value)
+            .onClick(() => {
+              draftsSortDirection.set(choice.value);
+              this.app.workspace.requestSaveLayout();
+            })
+        );
+      }
       menu.showAtPosition({ x, y });
     });
     context.set("renameFolder", (oldPath: string, newPath: string) => {
