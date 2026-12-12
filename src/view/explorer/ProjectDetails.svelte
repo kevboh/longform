@@ -5,7 +5,6 @@
   import { pluginSettings, projects } from "src/model/stores";
   import {
     drafts,
-    draftsSortDirection,
     selectedDraft,
     selectedDraftVaultPath,
   } from "src/model/stores";
