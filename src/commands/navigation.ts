@@ -154,7 +154,7 @@ export const jumpToProject: CommandBuilder = (plugin) => ({
         } else {
           const items = new Map<string, string>();
 
-          [...project].reverse().forEach((d) => {
+          project.forEach((d) => {
             items.set(draftTitle(d), d.vaultPath);
           });
           new JumpModal(

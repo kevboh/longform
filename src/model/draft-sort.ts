@@ -37,3 +37,15 @@ export function sortDrafts(
     return collator.compare(a.vaultPath, b.vaultPath);
   });
 }
+
+/**
+ * The draft considered "latest": the one with the greatest name, regardless
+ * of the display direction.
+ */
+export function latestDraft(drafts: Draft[]): Draft | undefined {
+  if (drafts.length === 0) {
+    return undefined;
+  }
+  const ascending = sortDrafts(drafts, "asc");
+  return ascending[ascending.length - 1];
+}

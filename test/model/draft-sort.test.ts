@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { draftSortKey, sortDrafts } from "src/model/draft-sort";
+import {
+  draftSortKey,
+  latestDraft,
+  sortDrafts,
+} from "src/model/draft-sort";
 import type { Draft } from "src/model/types";
 
 function makeDraft(
@@ -116,5 +120,20 @@ describe("sortDrafts", () => {
     const snapshot = [...drafts];
     sortDrafts(drafts);
     expect(drafts).toEqual(snapshot);
+  });
+});
+
+describe("latestDraft", () => {
+  it("returns the draft with the greatest name", () => {
+    const drafts = [
+      makeDraft("p/a.md", "2023-05-01"),
+      makeDraft("p/c.md", "2023-05-03"),
+      makeDraft("p/b.md", "2023-05-02"),
+    ];
+    expect(latestDraft(drafts)?.draftTitle).toBe("2023-05-03");
+  });
+
+  it("returns undefined for an empty list", () => {
+    expect(latestDraft([])).toBeUndefined();
   });
 });
