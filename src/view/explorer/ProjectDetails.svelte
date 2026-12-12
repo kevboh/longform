@@ -5,6 +5,7 @@
   import { pluginSettings, projects } from "src/model/stores";
   import {
     drafts,
+    draftsSortDirection,
     selectedDraft,
     selectedDraftVaultPath,
   } from "src/model/stores";
@@ -173,6 +174,13 @@
   function onNewDraft() {
     showNewDraftModal();
   }
+
+  const showDraftSortMenu: (x: number, y: number) => void = getContext("showDraftSortMenu");
+
+  function onSort(event: MouseEvent) {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    showDraftSortMenu(rect.left, rect.bottom);
+  }
 </script>
 
 <div>
@@ -286,9 +294,21 @@
         <Disclosure collapsed={!showDrafts} />
         <h4>Drafts</h4>
       </div>
-      <button type="button" on:click={onNewDraft}>
-        <Icon iconName="plus-with-circle" />
-      </button>
+      <div class="drafts-actions">
+        <button
+          type="button"
+          title="Sort drafts"
+          aria-label="Sort drafts"
+          on:click={onSort}
+        >
+          <Icon
+            iconName={"lucide-sort-asc"}
+          />
+        </button>
+        <button type="button" on:click={onNewDraft}>
+          <Icon iconName="plus-with-circle" />
+        </button>
+      </div>
     </div>
     {#if showDrafts}
       <DraftList />
@@ -402,6 +422,12 @@
 
   .drafts-title-container h4 {
     margin-right: var(--size-4-2);
+  }
+
+  .drafts-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-1);
   }
 
   .drafts-title-container button {
