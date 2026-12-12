@@ -131,7 +131,7 @@ export class StoreVaultSync {
           resolve();
         }, this.settlingTime);
       });
-    } catch (error) {
+    } catch {
       waitingForSync.set(false);
       return this.fallbackWait();
     }
@@ -154,7 +154,7 @@ export class StoreVaultSync {
       await this.discoverDrafts();
 
       this.isInitializing = false;
-    } catch (error) {
+    } catch {
       this.isInitializing = false;
     }
   }

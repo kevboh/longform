@@ -323,7 +323,7 @@ export default class LongformPlugin extends Plugin {
         await this.saveSettings();
       } else {
         // Save to either plugin or vault
-        let file: string | null = null;
+        let file: string | null;
         if (this.cachedSettings.sessionStorage === "plugin-folder") {
           if (!this.manifest.dir) {
             console.error(`[Longform] No manifest.dir for saving sessions.`);
