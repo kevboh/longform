@@ -7,8 +7,16 @@ import { RemoveTasksStep } from "./remove-tasks";
 import { StripFrontmatterStep } from "./strip-frontmatter";
 import { WriteToNoteStep } from "./write-to-note";
 import { AddFrontmatterStep } from "./add-frontmatter";
+import {
+  CollectFootnotesStep,
+  FootnotesStep,
+  InlineFootnotesStep,
+} from "./footnotes";
 
 export const BUILTIN_STEPS = [
+  FootnotesStep,
+  InlineFootnotesStep,
+  CollectFootnotesStep,
   AddFrontmatterStep,
   ConcatenateTextStep,
   PrependTitleStep,
