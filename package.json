@@ -12,6 +12,10 @@
   "keywords": [],
   "author": "",
   "license": "SEE LICENSE IN LICENSE.md",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "npm@11.21.3",
   "devDependencies": {
     "@rollup/plugin-commonjs": "^22.0.0",
     "@rollup/plugin-node-resolve": "^13.2.1",
