@@ -15,7 +15,7 @@ import {
 import { get, type Unsubscriber } from "svelte/store";
 import { draftForPath, scenePath } from "./scene-navigation";
 import { activeFileWordCountStatus } from "src/view/stores";
-import { cloneDeep } from "lodash";
+import { cloneDeep } from "lodash-es";
 
 // A lot of the word-counting logic is from
 // https://gist.github.com/chrisgrieser/ac16a80cdd9e8e0e84606cc24e35ad99#file-word-count-dashboard-md

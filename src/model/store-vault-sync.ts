@@ -6,7 +6,7 @@ import {
   type MetadataCache,
   type Vault,
 } from "obsidian";
-import { cloneDeep, isEqual } from "lodash";
+import { cloneDeep, isEqual } from "lodash-es";
 import { get, type Unsubscriber } from "svelte/store";
 
 import type { Draft } from "./types";
@@ -131,7 +131,7 @@ export class StoreVaultSync {
           resolve();
         }, this.settlingTime);
       });
-    } catch (error) {
+    } catch {
       waitingForSync.set(false);
       return this.fallbackWait();
     }
@@ -154,7 +154,7 @@ export class StoreVaultSync {
       await this.discoverDrafts();
 
       this.isInitializing = false;
-    } catch (error) {
+    } catch {
       this.isInitializing = false;
     }
   }

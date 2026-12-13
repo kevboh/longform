@@ -1,4 +1,4 @@
-import { last } from "lodash";
+import { last } from "lodash-es";
 import { App, normalizePath } from "obsidian";
 import { writable } from "svelte/store";
 import { insertDraftIntoFrontmatter } from "./draft-utils";

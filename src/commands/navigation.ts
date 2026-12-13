@@ -1,7 +1,7 @@
 import type { App, PaneType } from "obsidian";
 
 import { get } from "svelte/store";
-import { repeat } from "lodash";
+import { repeat } from "lodash-es";
 
 import type { CommandBuilder } from "./types";
 import { activeFile, selectedTab } from "src/view/stores";

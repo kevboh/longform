@@ -8,9 +8,7 @@ import {
   TFolder,
   normalizePath,
 } from "obsidian";
-import debounce from "lodash/debounce";
-import once from "lodash/once";
-import pick from "lodash/pick";
+import { debounce, once, pick } from "lodash-es";
 import { derived, type Unsubscriber } from "svelte/store";
 import { get } from "svelte/store";
 
@@ -323,7 +321,7 @@ export default class LongformPlugin extends Plugin {
         await this.saveSettings();
       } else {
         // Save to either plugin or vault
-        let file: string | null = null;
+        let file: string | null;
         if (this.cachedSettings.sessionStorage === "plugin-folder") {
           if (!this.manifest.dir) {
             console.error(`[Longform] No manifest.dir for saving sessions.`);

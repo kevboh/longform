@@ -82,7 +82,7 @@ async function ensureContainingFolderExists(
 
   try {
     await app.vault.createFolder(containingFolderPath);
-  } catch (e) {
+  } catch {
     // do nothing, folder already existed
   }
 }

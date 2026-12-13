@@ -1,4 +1,4 @@
-import debounce from "lodash/debounce";
+import { debounce } from "lodash-es";
 import type { Vault, TAbstractFile } from "obsidian";
 import type { CompileStep, Workflow } from "src/compile";
 import {

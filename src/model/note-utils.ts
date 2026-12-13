@@ -1,4 +1,4 @@
-import { last, sum } from "lodash";
+import { last, sum } from "lodash-es";
 import type { App, TFile } from "obsidian";
 
 import type { Draft, DraftWordCounts } from "./types";
