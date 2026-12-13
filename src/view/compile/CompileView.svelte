@@ -12,7 +12,10 @@
     type WorkflowValidationResult,
     calculateWorkflow,
   } from "src/compile";
-  import { withWorkflowNamed } from "src/compile/workflow-names";
+  import {
+    withWorkflowLinked,
+    withWorkflowNamed,
+  } from "src/compile/workflow-names";
   import { getContext } from "svelte";
   import {
     drafts,
@@ -128,8 +131,14 @@
       return;
     }
     if (named !== $workflows) {
+      // Workflows first, so that no draft is saved with a name that does not exist yet.
       $workflows = named;
-      $drafts[currentDraftIndex].workflow = workflowInputValue;
+      $drafts = withWorkflowLinked(
+        $drafts,
+        currentDraftIndex,
+        workflowInputValue,
+        renaming
+      );
     }
     workflowInputValue = "";
     workflowInputState = "hidden";
