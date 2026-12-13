@@ -1,5 +1,5 @@
 <script context="module" lang="ts">
-  import { toInteger } from "lodash";
+  import { toInteger } from "lodash-es";
 
   function IndentPlugin() {
     let initialIndent = 0;

@@ -1,7 +1,7 @@
 <script lang="ts">
   // via https://svelte.dev/repl/40f4c7846e6f4052927ff5f9c5271b66?version=3.6.8
 
-  import omit from "lodash/omit";
+  import { omit } from "lodash-es";
 
   export let value = "";
   export let minRows = 1;

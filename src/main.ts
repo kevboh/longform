@@ -8,9 +8,7 @@ import {
   TFolder,
   normalizePath,
 } from "obsidian";
-import debounce from "lodash/debounce";
-import once from "lodash/once";
-import pick from "lodash/pick";
+import { debounce, once, pick } from "lodash-es";
 import { derived, type Unsubscriber } from "svelte/store";
 import { get } from "svelte/store";
 

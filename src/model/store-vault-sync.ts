@@ -6,7 +6,7 @@ import {
   type MetadataCache,
   type Vault,
 } from "obsidian";
-import { cloneDeep, isEqual } from "lodash";
+import { cloneDeep, isEqual } from "lodash-es";
 import { get, type Unsubscriber } from "svelte/store";
 
 import type { Draft } from "./types";

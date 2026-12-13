@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { last } from "lodash";
+  import { last } from "lodash-es";
   import { normalizePath } from "obsidian";
   import { draftForPath, projectFolderPath } from "src/model/scene-navigation";
   import { pluginSettings, projects } from "src/model/stores";

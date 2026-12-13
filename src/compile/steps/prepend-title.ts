@@ -1,4 +1,4 @@
-import { repeat } from "lodash";
+import { repeat } from "lodash-es";
 import { formatSceneNumber } from "src/model/draft-utils";
 import type { CompileSceneInput } from "..";
 import type { CompileContext } from "./abstract-compile-step";
