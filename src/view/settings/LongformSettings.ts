@@ -2,6 +2,7 @@ import {
   App,
   debounce,
   normalizePath,
+  Platform,
   PluginSettingTab,
   Setting,
 } from "obsidian";
@@ -84,54 +85,60 @@ export class LongformSettingsTab extends PluginSettingTab {
 
     new Setting(containerEl).setName("Compile").setHeading();
 
-    new Setting(containerEl)
-      .setName("User script step folder")
-      .setDesc(
-        ".js files in this folder will be available as User Script Steps in the Compile panel."
-      )
-      .addSearch((cb) => {
-        new FolderSuggest(this.app, cb.inputEl);
-        cb.setPlaceholder("my/script/steps/")
-          .setValue(settings.userScriptFolder ?? "")
-          .onChange((v) => {
-            pluginSettings.update((s) => ({
-              ...s,
-              userScriptFolder: v,
-            }));
-          });
-      });
-
-    const stepsSummary = containerEl.createSpan();
-    const stepsList = containerEl.createEl("ul", {
-      cls: "longform-settings-user-steps",
-    });
-    this.unsubscribeUserScripts?.();
-    this.unsubscribeUserScripts = userScriptSteps.subscribe((steps) => {
-      if (steps && steps.length > 0) {
-        stepsSummary.innerText = `Loaded ${steps.length} step${steps.length !== 1 ? "s" : ""
-          }:`;
-      } else {
-        stepsSummary.innerText = "No steps loaded.";
-      }
-      stepsList.empty();
-      if (steps) {
-        steps.forEach((s) => {
-          const stepEl = stepsList.createEl("li");
-          stepEl.createSpan({
-            text: s.description.name,
-            cls: "longform-settings-user-step-name",
-          });
-          stepEl.createSpan({
-            text: `(${s.description.canonicalID})`,
-            cls: "longform-settings-user-step-id",
-          });
+    if (Platform.isDesktopApp) {
+      new Setting(containerEl)
+        .setName("User script step folder")
+        .setDesc(
+          ".js files in this folder will be available as User Script Steps in the Compile panel."
+        )
+        .addSearch((cb) => {
+          new FolderSuggest(this.app, cb.inputEl);
+          cb.setPlaceholder("my/script/steps/")
+            .setValue(settings.userScriptFolder ?? "")
+            .onChange((v) => {
+              pluginSettings.update((s) => ({
+                ...s,
+                userScriptFolder: v,
+              }));
+            });
         });
-      }
-    });
-    containerEl.createEl("p", { cls: "setting-item-description" }, (el) => {
-      el.innerHTML =
-        "User Script Steps are automatically loaded from this folder. Changes to .js files in this folder are synced with Longform after a slight delay. If your script does not appear here or in the Compile tab, you may have an error in your script—check the dev console for it.";
-    });
+
+      const stepsSummary = containerEl.createSpan();
+      const stepsList = containerEl.createEl("ul", {
+        cls: "longform-settings-user-steps",
+      });
+      this.unsubscribeUserScripts?.();
+      this.unsubscribeUserScripts = userScriptSteps.subscribe((steps) => {
+        if (steps && steps.length > 0) {
+          stepsSummary.innerText = `Loaded ${steps.length} step${steps.length !== 1 ? "s" : ""
+            }:`;
+        } else {
+          stepsSummary.innerText = "No steps loaded.";
+        }
+        stepsList.empty();
+        if (steps) {
+          steps.forEach((s) => {
+            const stepEl = stepsList.createEl("li");
+            stepEl.createSpan({
+              text: s.description.name,
+              cls: "longform-settings-user-step-name",
+            });
+            stepEl.createSpan({
+              text: `(${s.description.canonicalID})`,
+              cls: "longform-settings-user-step-id",
+            });
+          });
+        }
+      });
+      containerEl.createEl("p", { cls: "setting-item-description" }, (el) => {
+        el.innerHTML =
+          "User Script Steps are automatically loaded from this folder. Changes to .js files in this folder are synced with Longform after a slight delay. If your script does not appear here or in the Compile tab, you may have an error in your script—check the dev console for it.";
+      });
+    } else {
+      containerEl.createEl("p", { cls: "setting-item-description" }, (el) => {
+        el.setText("Custom compile scripts aren't supported on mobile.");
+      });
+    }
 
     new Setting(containerEl).setName("Word Counts & Sessions").setHeading();
     new Setting(containerEl)
