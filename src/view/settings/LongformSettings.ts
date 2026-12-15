@@ -17,10 +17,8 @@ import { syncSceneIndices } from "src/model/store-vault-sync";
 
 export class LongformSettingsTab extends PluginSettingTab {
   plugin: LongformPlugin;
-  private unsubscribeUserScripts: Unsubscriber;
-  private unsubscribeSettings: Unsubscriber;
-  private stepsSummary: HTMLElement;
-  private stepsList: HTMLUListElement;
+  private unsubscribeUserScripts: Unsubscriber | null = null;
+  private unsubscribeSettings: Unsubscriber | null = null;
 
   constructor(app: App, plugin: LongformPlugin) {
     super(app, plugin);
@@ -38,7 +36,7 @@ export class LongformSettingsTab extends PluginSettingTab {
     new Setting(containerEl).setName("New scene template").addSearch((cb) => {
       new FileSuggest(this.app, cb.inputEl);
       cb.setPlaceholder("templates/Scene.md")
-        .setValue(settings.sceneTemplate)
+        .setValue(settings.sceneTemplate ?? "")
         .onChange((v) => {
           pluginSettings.update((s) => ({
             ...s,
@@ -94,7 +92,7 @@ export class LongformSettingsTab extends PluginSettingTab {
       .addSearch((cb) => {
         new FolderSuggest(this.app, cb.inputEl);
         cb.setPlaceholder("my/script/steps/")
-          .setValue(settings.userScriptFolder)
+          .setValue(settings.userScriptFolder ?? "")
           .onChange((v) => {
             pluginSettings.update((s) => ({
               ...s,
@@ -103,32 +101,31 @@ export class LongformSettingsTab extends PluginSettingTab {
           });
       });
 
-    this.stepsSummary = containerEl.createSpan();
-    this.stepsList = containerEl.createEl("ul", {
+    const stepsSummary = containerEl.createSpan();
+    const stepsList = containerEl.createEl("ul", {
       cls: "longform-settings-user-steps",
     });
+    this.unsubscribeUserScripts?.();
     this.unsubscribeUserScripts = userScriptSteps.subscribe((steps) => {
       if (steps && steps.length > 0) {
-        this.stepsSummary.innerText = `Loaded ${steps.length} step${steps.length !== 1 ? "s" : ""
+        stepsSummary.innerText = `Loaded ${steps.length} step${steps.length !== 1 ? "s" : ""
           }:`;
       } else {
-        this.stepsSummary.innerText = "No steps loaded.";
+        stepsSummary.innerText = "No steps loaded.";
       }
-      if (this.stepsList) {
-        this.stepsList.empty();
-        if (steps) {
-          steps.forEach((s) => {
-            const stepEl = this.stepsList.createEl("li");
-            stepEl.createSpan({
-              text: s.description.name,
-              cls: "longform-settings-user-step-name",
-            });
-            stepEl.createSpan({
-              text: `(${s.description.canonicalID})`,
-              cls: "longform-settings-user-step-id",
-            });
+      stepsList.empty();
+      if (steps) {
+        steps.forEach((s) => {
+          const stepEl = stepsList.createEl("li");
+          stepEl.createSpan({
+            text: s.description.name,
+            cls: "longform-settings-user-step-name",
           });
-        }
+          stepEl.createSpan({
+            text: `(${s.description.canonicalID})`,
+            cls: "longform-settings-user-step-id",
+          });
+        });
       }
     });
     containerEl.createEl("p", { cls: "setting-item-description" }, (el) => {
@@ -185,8 +182,10 @@ export class LongformSettingsTab extends PluginSettingTab {
         cb.addOption("project", "each project individually");
         cb.addOption("note", "each scene or single-scene project");
         cb.setValue(settings.applyGoalTo);
-        cb.onChange((value: "all" | "project" | "note") => {
-          pluginSettings.update((s) => ({ ...s, applyGoalTo: value }));
+        cb.onChange((value: string) => {
+          if (value === "all" || value === "project" || value === "note") {
+            pluginSettings.update((s) => ({ ...s, applyGoalTo: value }));
+          }
         });
       });
     new Setting(containerEl)
@@ -239,8 +238,14 @@ export class LongformSettingsTab extends PluginSettingTab {
         );
         cb.addOption("file", "as a file in your vault");
         cb.setValue(settings.sessionStorage);
-        cb.onChange((value: "data" | "plugin-folder" | "file") => {
-          pluginSettings.update((s) => ({ ...s, sessionStorage: value }));
+        cb.onChange((value: string) => {
+          if (
+            value === "data" ||
+            value === "plugin-folder" ||
+            value === "file"
+          ) {
+            pluginSettings.update((s) => ({ ...s, sessionStorage: value }));
+          }
         });
       });
 
@@ -269,6 +274,7 @@ export class LongformSettingsTab extends PluginSettingTab {
       });
     sessionFileStorageSettings.settingEl.style.display = "none";
 
+    this.unsubscribeSettings?.();
     this.unsubscribeSettings = pluginSettings.subscribe((settings) => {
       sessionFileStorageSettings.settingEl.style.display =
         settings.sessionStorage === "file" ? "flex" : "none";
@@ -335,7 +341,9 @@ export class LongformSettingsTab extends PluginSettingTab {
   }
 
   hide(): void {
-    this.unsubscribeUserScripts();
-    this.unsubscribeSettings();
+    this.unsubscribeUserScripts?.();
+    this.unsubscribeSettings?.();
+    this.unsubscribeUserScripts = null;
+    this.unsubscribeSettings = null;
   }
 }
