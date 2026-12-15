@@ -72,10 +72,6 @@ export function calculateWorkflow(
   workflow: Workflow,
   isMultiScene: boolean
 ): [WorkflowValidationResult, CompileStepKind[]] {
-  if (!workflow) {
-    return;
-  }
-
   let currentKind = null;
   const calculatedKinds: CompileStepKind[] = [];
   for (

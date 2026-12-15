@@ -1,11 +1,12 @@
 import { repeat } from "lodash-es";
 import { formatSceneNumber } from "src/model/draft-utils";
-import type { CompileSceneInput } from "..";
+import type { CompileInput } from "..";
 import type { CompileContext } from "./abstract-compile-step";
 import {
   CompileStepKind,
   makeBuiltinStep,
   CompileStepOptionType,
+  typeMismatchError,
 } from "./abstract-compile-step";
 
 export const PrependTitleStep = makeBuiltinStep({
@@ -32,10 +33,14 @@ export const PrependTitleStep = makeBuiltinStep({
       },
     ],
   },
-  compile(
-    input: CompileSceneInput[],
-    context: CompileContext
-  ): CompileSceneInput[] {
+  compile(input: CompileInput, context: CompileContext): CompileInput {
+    if (
+      context.kind !== CompileStepKind.Scene ||
+      !Array.isArray(input)
+    ) {
+      throw typeMismatchError("scene[]", context.kind, context);
+    }
+
     const format = context.optionValues["format"] as string;
     const separator = context.optionValues["separator"] as string;
 
@@ -44,7 +49,7 @@ export const PrependTitleStep = makeBuiltinStep({
       const regex = /\$3{(?<torepeat>.*)}/;
       const match = format.match(regex);
       if (match) {
-        const toRepeat = match["groups"]["torepeat"] ?? "";
+        const toRepeat = match.groups?.["torepeat"] ?? "";
         title = title.replace(
           regex,
           repeat(toRepeat, (sceneInput.indentationLevel ?? -1) + 1)
