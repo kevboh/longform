@@ -6,17 +6,6 @@ import {
   type PaneType,
 } from "obsidian";
 
-declare module "obsidian" {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- cannot declare otherwise
-	interface FuzzySuggestModal<T> {
-		chooser?: {
-			useSelectedItem: (evt: KeyboardEvent) => boolean;
-			moveDown: (count: number) => void;
-			moveUp: (count: number) => void;
-		};
-	}
-}
-
 export class JumpModal<T> extends FuzzySuggestModal<string> {
   items: Map<string, T>;
   onSelect: (value: T, modEvent: boolean | PaneType) => void;

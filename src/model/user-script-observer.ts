@@ -145,14 +145,11 @@ export class UserScriptObserver {
   private async loadScript(path: string): Promise<CompileStep> {
     const js = await this.vault.adapter.read(path);
 
-    // eslint-disable-next-line prefer-const
-    let _require = (s: string) => {
+    const _require = (s: string) => {
       return window.require && window.require(s);
     };
-    // eslint-disable-next-line prefer-const
-    let exports: any = {};
-    // eslint-disable-next-line prefer-const
-    let module = {
+    const exports: any = {};
+    const module = {
       exports,
     };
 
