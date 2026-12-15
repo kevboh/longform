@@ -90,9 +90,11 @@ Saves the manuscript as Markdown note in your vault. Options:
 
 ### User Script Steps
 
-In addition to the built-in steps above, Longform also supports user script steps, which are arbitrary JavaScript scripts that can be loaded and used like any other step.
+In addition to the built-in steps above, Longform also supports user script steps, which are arbitrary JavaScript scripts that can be loaded and used like any other step. User script steps are only supported on desktop; they are unavailable on mobile.
 
 To add a user script to Longform, first create a folder somewhere in your vault where you'd like to store your user script steps. Longform will attempt to load all `.js` files in this folder as steps.
+
+User scripts are loaded as CommonJS modules from disk. `require` resolves relative to the script file, Node built-ins are available, and `__filename` and `__dirname` are defined.
 
 Next, add your first step as a `.js` file. Every step must export an object in the following shape:
 
@@ -183,7 +185,7 @@ module.exports = {
 
 Finally, to use your user script you must configure the _scripts folder_ setting in Longform plugin settings. Your user script should immediately appear below the setting.
 
-Once loaded, the user script will be available in the Add Step menu of Compile. Changes made to your user script will be automatically loaded after a short delay. If you use that script as a step, Longform will attempt to preserve your existing configuration (place in workflow, option values) whenever it reloads a user script. If it fails, or if your user script moves, your script folder changes, or the script is deleted, Longform will mark that step as invalid and you will have to remove or replace it before compiling is enabled.
+Once loaded, the user script will be available in the Add Step menu of Compile. Changes made to your user script will be automatically loaded after a short delay. Only the script file itself is reloaded; other files it `require`s stay cached until the plugin reloads. If you use that script as a step, Longform will attempt to preserve your existing configuration (place in workflow, option values) whenever it reloads a user script. If it fails, or if your user script moves, your script folder changes, or the script is deleted, Longform will mark that step as invalid and you will have to remove or replace it before compiling is enabled.
 
 ## Workflows
 
