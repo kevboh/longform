@@ -4,7 +4,7 @@ import type { App, TFile } from "obsidian";
 import type { Draft, DraftWordCounts } from "./types";
 
 export function fileNameFromPath(path: string): string {
-  return last(path.split("/")).split(".md")[0];
+  return (last(path.split("/")) ?? "").split(".md")[0];
 }
 
 /**
@@ -96,7 +96,7 @@ async function createWithTemplater(
     console.error(
       "[Longform] Attempted to use Templater plugin while disabled."
     );
-    return;
+    return "";
   }
   const template = app.vault.getAbstractFileByPath(templatePath);
 
@@ -119,7 +119,7 @@ async function createWithTemplates(
     console.error(
       "[Longform] Attempted to use core template plugin while disabled."
     );
-    return;
+    return "";
   }
   // Get template body
   let contents = await app.vault.adapter.read(templatePath);

@@ -19,6 +19,9 @@ const callbackForFormat = (
   view: MarkdownView | MarkdownFileInfo
 ): boolean | void => {
   const file = view.file;
+  if (!file) {
+    return false;
+  }
 
   // check if this is already a draft or scene, if so, do nothing
   const draft = draftForPath(file.path, get(drafts));

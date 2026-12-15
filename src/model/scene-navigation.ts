@@ -1,15 +1,24 @@
 import { normalizePath, type Vault } from "obsidian";
 import type { Draft, MultipleSceneDraft } from "./types";
 
+function projectFolder(draft: Draft, vault: Vault): string {
+  const file = vault.getAbstractFileByPath(draft.vaultPath);
+  if (file?.parent) {
+    return file.parent.path;
+  }
+  const lastSlash = draft.vaultPath.lastIndexOf("/");
+  return lastSlash === -1 ? "" : draft.vaultPath.slice(0, lastSlash);
+}
+
 export function projectFolderPath(draft: Draft, vault: Vault): string {
-  return vault.getAbstractFileByPath(draft.vaultPath).parent.path;
+  return projectFolder(draft, vault);
 }
 
 export function sceneFolderPath(
   draft: MultipleSceneDraft,
   vault: Vault
 ): string {
-  const root = vault.getAbstractFileByPath(draft.vaultPath).parent.path;
+  const root = projectFolder(draft, vault);
   return normalizePath(`${root}/${draft.sceneFolder}`);
 }
 
@@ -79,7 +88,7 @@ export function scenePathForLocation(
 ): string | null {
   for (const draft of drafts) {
     if (draft.format === "scenes") {
-      const root = vault.getAbstractFileByPath(draft.vaultPath).parent.path;
+      const root = projectFolder(draft, vault);
       const index = draft.scenes.findIndex(
         (s) =>
           normalizePath(`${root}/${draft.sceneFolder}/${s.title}.md`) === path

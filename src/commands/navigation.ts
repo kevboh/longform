@@ -28,13 +28,19 @@ const checkForLocation = (
   location: SceneNavigationLocation,
   app: App
 ): boolean | void => {
-  const path = get(activeFile).path;
+  const file = get(activeFile);
+  if (!file) {
+    return false;
+  }
+  const path = file.path;
   const drafts = get(draftsStore);
   const newPath = scenePathForLocation(location, path, drafts, app.vault);
   if (checking) {
     return newPath !== null;
   }
-  app.workspace.openLinkText(newPath, "/", false);
+  if (newPath) {
+    app.workspace.openLinkText(newPath, "/", false);
+  }
 };
 
 export const previousScene: CommandBuilder = (plugin) => ({
@@ -97,7 +103,11 @@ export const focusCurrentDraft: CommandBuilder = () => ({
   id: "longform-focus-current-draft",
   name: "Open current note’s project",
   editorCheckCallback(checking) {
-    const path = get(activeFile).path;
+    const file = get(activeFile);
+    if (!file) {
+      return false;
+    }
+    const path = file.path;
     const drafts = get(draftsStore);
 
     // is the current path an index file?
@@ -279,10 +289,13 @@ export const revealProjectFolder: CommandBuilder = (plugin) => ({
 
     // NOTE: This is private Obsidian API, and may fail or change at any time.
     try {
-      const parent = plugin.app.vault.getAbstractFileByPath(path).parent;
+      const file = plugin.app.vault.getAbstractFileByPath(path);
+      if (!file?.parent) {
+        return;
+      }
       (plugin.app as any).internalPlugins.plugins[
         "file-explorer"
-      ].instance.revealInFolder(parent);
+      ].instance.revealInFolder(file.parent);
     } catch (error) {
       console.error(
         "[Longform] Error calling file-explorer.revealInFolder:",
@@ -298,7 +311,7 @@ export const focusNewSceneField: CommandBuilder = (plugin) => ({
   checkCallback(checking) {
     const draft = get(selectedDraft);
     if (checking) {
-      return draft && draft.format === "scenes";
+      return !!draft && draft.format === "scenes";
     }
     if (!draft || draft.format !== "scenes") {
       return;
@@ -307,7 +320,7 @@ export const focusNewSceneField: CommandBuilder = (plugin) => ({
     showLeaf(plugin);
     selectedTab.set("Scenes");
     setTimeout(() => {
-      activeDocument.getElementById("new-scene").focus();
+      activeDocument.getElementById("new-scene")?.focus();
     }, 0);
   },
 });

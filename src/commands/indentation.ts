@@ -9,7 +9,11 @@ const checkIndent = (
   checking: boolean,
   action: "indent" | "unindent"
 ): boolean | void => {
-  const path = get(activeFile).path;
+  const file = get(activeFile);
+  if (!file) {
+    return false;
+  }
+  const path = file.path;
   const drafts = get(draftsStore);
   const result = findScene(path, drafts);
   if (checking && result) {

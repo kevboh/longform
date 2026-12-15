@@ -51,7 +51,7 @@ export async function migrate(settings: LongformPluginSettings, app: App) {
         }
         const workflow = metadata.frontmatter["workflow"] ?? null;
         const drafts = metadata.frontmatter["drafts"] ?? [];
-        const title = last(projectPath.split("/"));
+        const title = last(projectPath.split("/")) ?? projectPath;
 
         const moveScenes = async (from: string, to: string) => {
           const { files } = await app.vault.adapter.list(from);
