@@ -1,5 +1,6 @@
 import { debounce } from "lodash-es";
-import type { Vault, TAbstractFile } from "obsidian";
+import { Platform } from "obsidian";
+import type { FileSystemAdapter, Vault, TAbstractFile } from "obsidian";
 import type { CompileStep, Workflow } from "src/compile";
 import {
   CompileStepKind,
@@ -68,6 +69,13 @@ export class UserScriptObserver {
   }
 
   async loadUserSteps(): Promise<CompileStep[] | undefined> {
+    // User scripts are loaded through Electron's Node require, which is only
+    // available on desktop.
+    if (!Platform.isDesktopApp || typeof window.require !== "function") {
+      userScriptSteps.set(null);
+      return;
+    }
+
     if (!this.userScriptFolder) {
       return;
     }
@@ -143,21 +151,15 @@ export class UserScriptObserver {
   }
 
   private async loadScript(path: string): Promise<CompileStep> {
-    const js = await this.vault.adapter.read(path);
-
-    const _require = (s: string) => {
-      return window.require && window.require(s);
-    };
-    const exports: any = {};
-    const module = {
-      exports,
-    };
-
-    const evaluateScript = window.eval(
-      "(function anonymous(require, module, exports){" + js + "\n})"
-    );
-    evaluateScript(_require, module, exports);
-    const loadedStep: any = exports["default"] || module.exports;
+    const adapter = this.vault.adapter as FileSystemAdapter;
+    const fullPath = adapter.getFullPath(path);
+    const nodeRequire = window.require as NodeRequire;
+    const resolvedPath = nodeRequire.resolve(fullPath);
+    // Node's require caches modules by absolute path, so clear the entry to
+    // make edited scripts reload.
+    delete nodeRequire.cache?.[resolvedPath];
+    const scriptExports = nodeRequire(resolvedPath);
+    const loadedStep: any = scriptExports?.["default"] || scriptExports;
 
     if (!loadedStep) {
       console.error(
