@@ -1,8 +1,6 @@
 import { App, Modal, ButtonComponent } from "obsidian";
-import type LongformPlugin from "src/main";
 
 export default class ConfirmActionModal extends Modal {
-  plugin: LongformPlugin;
   title: string;
   explanation: string;
   yesText: string;

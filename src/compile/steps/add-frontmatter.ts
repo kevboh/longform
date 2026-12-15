@@ -1,4 +1,4 @@
-import { CompileStepKind, CompileStepOptionType, makeBuiltinStep, type CompileContext, type CompileManuscriptInput } from "./abstract-compile-step";
+import { CompileStepKind, CompileStepOptionType, makeBuiltinStep, typeMismatchError, type CompileContext, type CompileInput } from "./abstract-compile-step";
 
 export const AddFrontmatterStep = makeBuiltinStep({
     id: "add-frontmatter",
@@ -16,9 +16,12 @@ export const AddFrontmatterStep = makeBuiltinStep({
             }
         ]
     },
-    compile(input: CompileManuscriptInput, context: CompileContext): CompileManuscriptInput {
+    compile(input: CompileInput, context: CompileContext): CompileInput {
         if (context.kind !== CompileStepKind.Manuscript) {
           throw new Error("Cannot add frontmatter to non-manuscript.");
+        }
+        if (Array.isArray(input)) {
+          throw typeMismatchError("manuscript", context.kind, context);
         }
 
         const contents = [

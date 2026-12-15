@@ -60,17 +60,17 @@ export default class LongformPlugin extends Plugin {
   // since this class does a lot of ad-hoc settings fetching.
   // More efficient than a lot of get() calls.
   cachedSettings: LongformPluginSettings | null = null;
-  private unsubscribeSettings: Unsubscriber;
-  private unsubscribeWorkflows: Unsubscriber;
-  private unsubscribeDrafts: Unsubscriber;
-  private unsubscribeSelectedDraft: Unsubscriber;
-  private unsubscribeSessions: Unsubscriber;
-  private unsubscribeGoalNotification: Unsubscriber;
-  private userScriptObserver: UserScriptObserver;
-  writingSessionTracker: WritingSessionTracker;
-  public api: LongformAPI;
+  private unsubscribeSettings: Unsubscriber | null = null;
+  private unsubscribeWorkflows: Unsubscriber | null = null;
+  private unsubscribeDrafts: Unsubscriber | null = null;
+  private unsubscribeSelectedDraft: Unsubscriber | null = null;
+  private unsubscribeSessions: Unsubscriber | null = null;
+  private unsubscribeGoalNotification: Unsubscriber | null = null;
+  private userScriptObserver: UserScriptObserver | null = null;
+  writingSessionTracker: WritingSessionTracker | null = null;
+  public api: LongformAPI = new LongformAPI();
 
-  private storeVaultSync: StoreVaultSync;
+  private storeVaultSync: StoreVaultSync | null = null;
 
   async onload(): Promise<void> {
     console.log(`[Longform] Starting Longform ${this.manifest.version}…`);
@@ -138,6 +138,9 @@ export default class LongformPlugin extends Plugin {
     activeFile.set(this.app.workspace.getActiveFile());
     this.registerEvent(
       this.app.workspace.on("active-leaf-change", (leaf) => {
+        if (!leaf) {
+          return;
+        }
         if (leaf.view instanceof FileView) {
           activeFile.set(leaf.view.file);
         }
@@ -163,20 +166,18 @@ export default class LongformPlugin extends Plugin {
     this.unsubscribeDrafts = drafts.subscribe((allDrafts) => {
       this.styleLongformLeaves(allDrafts);
     });
-
-    this.api = new LongformAPI();
   }
 
   onunload(): void {
-    this.userScriptObserver.destroy();
-    this.storeVaultSync.destroy();
-    this.unsubscribeSettings();
-    this.unsubscribeWorkflows();
-    this.unsubscribeSelectedDraft();
-    this.unsubscribeDrafts();
-    this.unsubscribeSessions();
-    this.unsubscribeGoalNotification();
-    this.writingSessionTracker.destroy();
+    this.userScriptObserver?.destroy();
+    this.storeVaultSync?.destroy();
+    this.unsubscribeSettings?.();
+    this.unsubscribeWorkflows?.();
+    this.unsubscribeSelectedDraft?.();
+    this.unsubscribeDrafts?.();
+    this.unsubscribeSessions?.();
+    this.unsubscribeGoalNotification?.();
+    this.writingSessionTracker?.destroy();
     this.app.workspace
       .getLeavesOfType(VIEW_TYPE_LONGFORM_EXPLORER)
       .forEach((leaf) => leaf.detach());
@@ -198,11 +199,12 @@ export default class LongformPlugin extends Plugin {
     // We load user scripts imperatively first to cover cases where we need to deserialize
     // workflows that may contain them.
     const userScriptFolder = settings["userScriptFolder"];
-    this.userScriptObserver = new UserScriptObserver(
+    const userScriptObserver = new UserScriptObserver(
       this.app.vault,
       userScriptFolder
     );
-    await this.userScriptObserver.loadUserSteps();
+    this.userScriptObserver = userScriptObserver;
+    await userScriptObserver.loadUserSteps();
 
     let _workflows = settings["workflows"];
 
@@ -265,10 +267,17 @@ export default class LongformPlugin extends Plugin {
   }
 
   private async postLayoutInit(): Promise<void> {
-    this.userScriptObserver.beginObserving();
+    const userScriptObserver = this.userScriptObserver;
+    const storeVaultSync = this.storeVaultSync;
+    const writingSessionTracker = this.writingSessionTracker;
+    if (!userScriptObserver || !storeVaultSync || !writingSessionTracker) {
+      return;
+    }
+
+    userScriptObserver.beginObserving();
 
     // Initialize StoreVaultSync with sync awareness
-    await this.storeVaultSync.initialize();
+    await storeVaultSync.initialize();
 
     // Continue with the rest of initialization only after sync is complete
     this.watchProjects();
@@ -309,7 +318,11 @@ export default class LongformPlugin extends Plugin {
 
     // Sessions
     const saveSessions = debounce(async (toSave: WordCountSession[]) => {
-      if (this.cachedSettings.sessionStorage === "data") {
+      const cachedSettings = this.cachedSettings;
+      if (!cachedSettings) {
+        return;
+      }
+      if (cachedSettings.sessionStorage === "data") {
         pluginSettings.update((s) => {
           const toReturn = {
             ...s,
@@ -322,14 +335,14 @@ export default class LongformPlugin extends Plugin {
       } else {
         // Save to either plugin or vault
         let file: string | null;
-        if (this.cachedSettings.sessionStorage === "plugin-folder") {
+        if (cachedSettings.sessionStorage === "plugin-folder") {
           if (!this.manifest.dir) {
             console.error(`[Longform] No manifest.dir for saving sessions.`);
             return;
           }
           file = normalizePath(`${this.manifest.dir}/sessions.json`);
         } else {
-          file = this.cachedSettings.sessionFile;
+          file = cachedSettings.sessionFile;
         }
         if (!file) {
           return;
@@ -338,7 +351,7 @@ export default class LongformPlugin extends Plugin {
         await this.app.vault.adapter.write(file, data);
 
         // If we have lingering session data in settings, clear it
-        if (this.cachedSettings.sessions.length !== 0) {
+        if (cachedSettings.sessions.length !== 0) {
           const emptySessions: WordCountSession[] = [];
           pluginSettings.update((s) => {
             const toReturn = {
@@ -366,10 +379,13 @@ export default class LongformPlugin extends Plugin {
     ).subscribe(
       ([$goalProgress, $pluginSettings, $selectedDraft, $activeFile]) => {
         if ($goalProgress >= 1 && $pluginSettings.notifyOnGoal) {
-          let target: string;
+          let target: string | null = null;
           if ($pluginSettings.applyGoalTo === "all") {
             target = "all";
-          } else if ($pluginSettings.applyGoalTo === "project") {
+          } else if (
+            $pluginSettings.applyGoalTo === "project" &&
+            $selectedDraft
+          ) {
             target = `draft::${$selectedDraft.vaultPath}`;
           } else if ($pluginSettings.applyGoalTo === "note") {
             if ($selectedDraft && $selectedDraft.format === "single") {
@@ -384,9 +400,9 @@ export default class LongformPlugin extends Plugin {
           }
           if (
             target &&
-            !this.writingSessionTracker.goalsNotifiedFor.has(target)
+            !writingSessionTracker.goalsNotifiedFor.has(target)
           ) {
-            this.writingSessionTracker.goalsNotifiedFor.add(target);
+            writingSessionTracker.goalsNotifiedFor.add(target);
             new Notice("Writing goal met!");
           }
         }
@@ -409,66 +425,67 @@ export default class LongformPlugin extends Plugin {
   }
 
   private watchProjects(): void {
+    const userScriptObserver = this.userScriptObserver;
+    const storeVaultSync = this.storeVaultSync;
+    const writingSessionTracker = this.writingSessionTracker;
+    if (!userScriptObserver || !storeVaultSync || !writingSessionTracker) {
+      return;
+    }
+
     // USER SCRIPTS
     this.registerEvent(
       this.app.vault.on(
         "modify",
-        this.userScriptObserver.fileEventCallback.bind(this.userScriptObserver)
+        userScriptObserver.fileEventCallback.bind(userScriptObserver)
       )
     );
 
     this.registerEvent(
       this.app.vault.on("create", (file) => {
-        this.userScriptObserver.fileEventCallback.bind(this.userScriptObserver)(
-          file
-        );
+        userScriptObserver.fileEventCallback.bind(userScriptObserver)(file);
       })
     );
 
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
-        this.userScriptObserver.fileEventCallback.bind(this.userScriptObserver)(
-          file
-        );
+        userScriptObserver.fileEventCallback.bind(userScriptObserver)(file);
       })
     );
 
     this.registerEvent(
       this.app.vault.on("rename", (file, _oldPath) => {
-        this.userScriptObserver.fileEventCallback.bind(this.userScriptObserver)(
-          file
-        );
+        userScriptObserver.fileEventCallback.bind(userScriptObserver)(file);
       })
     );
 
     // STORE-VAULT SYNC
-    this.storeVaultSync.discoverDrafts();
+    storeVaultSync.discoverDrafts();
 
     this.registerEvent(
       this.app.metadataCache.on(
         "changed",
-        this.storeVaultSync.fileMetadataChanged.bind(this.storeVaultSync)
+        storeVaultSync.fileMetadataChanged.bind(storeVaultSync)
       )
     );
 
     this.registerEvent(
       this.app.vault.on(
         "create",
-        this.storeVaultSync.fileCreated.bind(this.storeVaultSync)
+        storeVaultSync.fileCreated.bind(storeVaultSync)
       )
     );
 
     this.registerEvent(
       this.app.vault.on(
         "delete",
-        this.storeVaultSync.fileDeleted.bind(this.storeVaultSync)
+        storeVaultSync.fileDeleted.bind(storeVaultSync)
       )
     );
 
     this.registerEvent(
       this.app.vault.on(
         "rename",
-        this.storeVaultSync.fileRenamed.bind(this.storeVaultSync)
+        storeVaultSync.fileRenamed.bind(storeVaultSync)
       )
     );
 
@@ -476,30 +493,30 @@ export default class LongformPlugin extends Plugin {
     this.registerEvent(
       this.app.vault.on(
         "modify",
-        this.writingSessionTracker.fileModified.bind(this.writingSessionTracker)
+        writingSessionTracker.fileModified.bind(writingSessionTracker)
       )
     );
 
     this.registerEvent(
       this.app.vault.on("create", (file) => {
-        this.writingSessionTracker.debouncedCountDraftContaining.bind(
-          this.writingSessionTracker
+        writingSessionTracker.debouncedCountDraftContaining.bind(
+          writingSessionTracker
         )(file);
       })
     );
 
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
-        this.writingSessionTracker.debouncedCountDraftContaining.bind(
-          this.writingSessionTracker
+        writingSessionTracker.debouncedCountDraftContaining.bind(
+          writingSessionTracker
         )(file);
       })
     );
 
     this.registerEvent(
       this.app.vault.on("rename", (file, _oldPath) => {
-        this.writingSessionTracker.debouncedCountDraftContaining.bind(
-          this.writingSessionTracker
+        writingSessionTracker.debouncedCountDraftContaining.bind(
+          writingSessionTracker
         )(file);
       })
     );
@@ -507,7 +524,7 @@ export default class LongformPlugin extends Plugin {
 
   private styleLongformLeaves(allDrafts: Draft[] = get(drafts)) {
     this.app.workspace.getLeavesOfType("markdown").forEach((leaf) => {
-      if (leaf.view instanceof FileView) {
+      if (leaf.view instanceof FileView && leaf.view.file) {
         const draft = draftForPath(leaf.view.file.path, allDrafts);
         if (draft) {
           leaf.view.containerEl.classList.add(LONGFORM_LEAF_CLASS);

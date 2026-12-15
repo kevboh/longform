@@ -23,8 +23,8 @@ export type ExplorerTab = "Scenes" | "Project" | "Compile";
 export const selectedTab = writable<ExplorerTab>("Project");
 
 const statsFor = (
-  file: TFile,
-  draft: Draft,
+  file: TFile | null,
+  draft: Draft | null,
   drafts: Draft[],
   wordCounts: DraftWordCounts
 ): SceneWordStats | null => {

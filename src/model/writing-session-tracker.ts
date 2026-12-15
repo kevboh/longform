@@ -76,7 +76,10 @@ export class WritingSessionTracker {
   private unsubscribeActiveWordCount: Unsubscriber;
   private unsubscribeSettings: Unsubscriber;
   private unsubscribeSessions: Unsubscriber;
-  private debouncedCountDraft: Debouncer<unknown[], void>;
+  private debouncedCountDraft: Debouncer<
+    [file: TAbstractFile, oldPath: string | null],
+    Promise<void>
+  >;
   private statusBarItem: HTMLSpanElement;
   private hideStatusBarSetting = false;
   private cachedLatestSession: WordCountSession | null = null;
@@ -238,7 +241,7 @@ export class WritingSessionTracker {
     this.debouncedCountDraft(file, oldPath);
   }
 
-  startNewSession(counts: DraftWordCounts = undefined) {
+  startNewSession(counts?: DraftWordCounts) {
     const wordCounts = counts ?? get(draftWordCountsStore);
 
     const newSession: WordCountSession = {
@@ -256,7 +259,7 @@ export class WritingSessionTracker {
     return newSession;
   }
 
-  tickSession(counts: DraftWordCounts = undefined) {
+  tickSession(counts?: DraftWordCounts) {
     // compare dates to latest session to see if we should make a new one
     const wordCounts = counts ?? get(draftWordCountsStore);
 
@@ -305,6 +308,9 @@ export class WritingSessionTracker {
 
     // diff session start counts from the current counts
     let total = 0;
+    if (!this.cachedLatestSession) {
+      return;
+    }
     const session: WordCountSession = cloneDeep(this.cachedLatestSession);
     for (const vaultPath of Object.keys(wordCounts)) {
       const draftCount = wordCounts[vaultPath];

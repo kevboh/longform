@@ -15,7 +15,11 @@ export default class NewDraftModalContainer extends Modal {
   onOpen(): void {
     const { contentEl } = this;
 
-    const title = get(selectedDraft).title;
+    const selected = get(selectedDraft);
+    if (!selected) {
+      return;
+    }
+    const title = selected.title;
 
     contentEl.createEl("h1", { text: `New Draft of ${title}` }, (el) => {
       el.style.margin = "0 0 var(--size-4-4) 0";

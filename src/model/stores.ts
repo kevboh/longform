@@ -3,6 +3,7 @@ import { groupBy, sortBy } from "lodash-es";
 
 import { sortDrafts, type DraftSortDirection } from "./draft-sort";
 
+import { DEFAULT_SETTINGS } from "./types";
 import type {
   WordCountSession,
   Draft,
@@ -25,7 +26,9 @@ export const initialized = writable<boolean>(false);
 /**
  * Writeable store of plugin settings, serialized as json to the plugin's data.json file.
  */
-export const pluginSettings = writable<LongformPluginSettings>(null);
+export const pluginSettings = writable<LongformPluginSettings>({
+  ...DEFAULT_SETTINGS,
+});
 
 /**
  * Writeable store of all discovered drafts. Not coalesced into projects.
@@ -130,7 +133,7 @@ export const selectedProject = derived(
  */
 export const selectedProjectHasMultipleDrafts = derived(
   [selectedProject],
-  ([$selectedProject]) => $selectedProject && $selectedProject.length > 1
+  ([$selectedProject]) => !!$selectedProject && $selectedProject.length > 1
 );
 
 /**

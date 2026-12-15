@@ -53,7 +53,9 @@
   }
 
   function onDraftClick(e: MouseEvent) {
-    openFileAtPath($selectedDraft.vaultPath, Keymap.isModEvent(e));
+    if ($selectedDraft) {
+      openFileAtPath($selectedDraft.vaultPath, Keymap.isModEvent(e));
+    }
   }
 </script>
 

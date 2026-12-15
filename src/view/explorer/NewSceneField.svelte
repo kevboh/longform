@@ -6,8 +6,9 @@
   let newSceneName: string = "";
   let newSceneInput: HTMLElement;
 
-  const sceneNames =
-    $selectedDraft.format === "scenes"
+  let sceneNames: string[] = [];
+  $: sceneNames =
+    $selectedDraft && $selectedDraft.format === "scenes"
       ? $selectedDraft.scenes.map((s) => s.title)
       : [];
 

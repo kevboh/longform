@@ -57,8 +57,11 @@ export async function insertScene(
       if (d.vaultPath === draft.vaultPath && d.format === "scenes") {
         if (location.at === "end") {
           d.scenes = [...d.scenes, { title: sceneName, indent: 0 }];
-        } else {
+        } else if (location.relativeTo !== null) {
           const relativeScene = d.scenes[location.relativeTo];
+          if (!relativeScene) {
+            return d;
+          }
           const index =
             location.at === "before"
               ? location.relativeTo

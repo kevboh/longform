@@ -71,6 +71,10 @@ export class JumpModal<T> extends FuzzySuggestModal<string> {
   }
 
   onChooseItem(item: string, evt: MouseEvent | KeyboardEvent): void {
-    this.onSelect(this.items.get(item), Keymap.isModEvent(evt));
+    const value = this.items.get(item);
+    if (value === undefined) {
+      return;
+    }
+    this.onSelect(value, Keymap.isModEvent(evt));
   }
 }

@@ -29,9 +29,9 @@ import { appContext } from "../utils";
 export const VIEW_TYPE_LONGFORM_EXPLORER = "VIEW_TYPE_LONGFORM_EXPLORER";
 
 export class ExplorerPane extends ItemView {
-  private explorerView: ExplorerView;
+  private explorerView: ExplorerView | null = null;
   private undoManager = new UndoManager();
-  private scope: Scope;
+  private scope: Scope | null = null;
 
   constructor(leaf: WorkspaceLeaf) {
     super(leaf);
@@ -64,8 +64,9 @@ export class ExplorerPane extends ItemView {
   }
 
   async onOpen(): Promise<void> {
-    this.scope = new Scope(this.app.scope);
-    this.scope.register(
+    const scope = new Scope(this.app.scope);
+    this.scope = scope;
+    scope.register(
       ["Mod"],
       "z",
       (evt: KeyboardEvent, ctx: KeymapContext) => {
@@ -78,7 +79,7 @@ export class ExplorerPane extends ItemView {
       }
     );
 
-    this.scope.register(
+    scope.register(
       ["Mod", "Shift"],
       "z",
       (evt: KeyboardEvent, ctx: KeymapContext) => {
@@ -103,8 +104,8 @@ export class ExplorerPane extends ItemView {
         description: string,
         yesText: string,
         yesAction: () => void,
-        noText: string = undefined,
-        noAction: () => void = undefined
+        noText?: string,
+        noAction?: () => void
       ) => {
         new ConfirmActionModal(
           this.app,
@@ -337,8 +338,7 @@ export class ExplorerPane extends ItemView {
 
   async onClose(): Promise<void> {
     this.undoManager.destroy();
-    if (this.explorerView) {
-      this.explorerView.$destroy();
-    }
+    this.explorerView?.$destroy();
+    this.explorerView = null;
   }
 }

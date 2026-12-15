@@ -10,7 +10,7 @@
   let draftPath: string;
   const regex = /[:\\\/]/;
   $: {
-    valid = title && !regex.test(title);
+    valid = !!title && !regex.test(title);
     if (valid) {
       if (type === "scenes") {
         draftPath = normalizePath(`${parent.path}/${title}/Index.md`);

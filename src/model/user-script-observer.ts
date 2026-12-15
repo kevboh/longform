@@ -18,7 +18,7 @@ const DEBOUNCE_SCRIPT_LOAD_DELAY_MS = 10_000;
 export class UserScriptObserver {
   private vault: Vault;
   userScriptFolder: string | null;
-  private unsubscribeScriptFolder: Unsubscriber;
+  private unsubscribeScriptFolder: Unsubscriber | null = null;
   private initializedSteps = false;
   private onScriptModify: any;
 
@@ -34,13 +34,12 @@ export class UserScriptObserver {
   }
 
   destroy(): void {
-    this.unsubscribeScriptFolder();
+    this.unsubscribeScriptFolder?.();
+    this.unsubscribeScriptFolder = null;
   }
 
   beginObserving(): void {
-    if (this.unsubscribeScriptFolder) {
-      this.unsubscribeScriptFolder();
-    }
+    this.unsubscribeScriptFolder?.();
     this.unsubscribeScriptFolder = pluginSettings.subscribe(async (s) => {
       if (
         this.initializedSteps &&
@@ -68,7 +67,7 @@ export class UserScriptObserver {
     });
   }
 
-  async loadUserSteps(): Promise<CompileStep[]> {
+  async loadUserSteps(): Promise<CompileStep[] | undefined> {
     if (!this.userScriptFolder) {
       return;
     }

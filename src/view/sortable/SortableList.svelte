@@ -1,13 +1,23 @@
 <script context="module" lang="ts">
   import { toInteger } from "lodash-es";
 
+  type IndentOptions = {
+    indentWidth: number;
+    onIndentChange: (
+      dragID: string | null,
+      itemIndex: number,
+      newIndent: number,
+      indentWidth: number
+    ) => void;
+  };
+
   function IndentPlugin() {
     let initialIndent = 0;
     let currentIndent = 0;
     let initialX = 0;
-    let dragID: string = null;
+    let dragID: string | null = null;
 
-    function Indent() {
+    function Indent(this: { defaults: IndentOptions }) {
       this.defaults = {
         indentWidth: 32,
         onIndentChange: () => {},
@@ -15,11 +25,11 @@
     }
 
     Indent.prototype = {
-      dragStart(e: any) {
+      dragStart(this: { options: IndentOptions }, e: any) {
         initialX = e.originalEvent.x;
         initialIndent = toInteger(e.dragEl.dataset["indent"]);
         currentIndent = initialIndent;
-        dragID = e.dragEl.dataset["id"];
+        dragID = e.dragEl.dataset["id"] ?? null;
       },
       dragOver(e: any) {
         const x = e.originalEvent.x - initialX;
@@ -120,7 +130,8 @@
     sortableOptions.store.set = (sortable: SortableType) => {
       const sortedItems = sortable
         .toArray()
-        .map((k) => items.find((i) => i.id === k));
+        .map((k) => items.find((i) => i.id === k))
+        .filter((i): i is T => i !== undefined);
       dispatcher("orderChanged", sortedItems);
       oldStoreSet(sortable);
     };

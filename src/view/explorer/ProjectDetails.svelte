@@ -39,8 +39,8 @@
         let titleInFrontmatter = true;
 
         if (newTitle.length === 0) {
-          newTitle = last(
-            _drafts[currentDraftIndex].vaultPath.split("/")
+          newTitle = (
+            last(_drafts[currentDraftIndex].vaultPath.split("/")) ?? ""
           ).split(".md")[0];
           titleInFrontmatter = false;
         }
@@ -59,7 +59,11 @@
 
   let sceneFolderInput: HTMLInputElement;
   onMount(() => {
-    if (sceneFolderInput && $selectedDraft.format === "scenes") {
+    if (
+      sceneFolderInput &&
+      $selectedDraft &&
+      $selectedDraft.format === "scenes"
+    ) {
       const projectPath = projectFolderPath($selectedDraft, app.vault);
       new FolderSuggest(app, sceneFolderInput, projectPath);
     }
@@ -70,8 +74,7 @@
     if (newFolder.length <= 0 || !$selectedDraft) {
       return;
     }
-    const root = app.vault.getAbstractFileByPath($selectedDraft.vaultPath)
-      .parent.path;
+    const root = projectFolderPath($selectedDraft, app.vault);
     const path = normalizePath(`${root}/${newFolder}`);
     const exists = await app.vault.adapter.exists(path);
     if (exists) {
@@ -91,7 +94,11 @@
 
   let sceneTemplateInput: HTMLInputElement;
   onMount(() => {
-    if (sceneTemplateInput && $selectedDraft.format === "scenes") {
+    if (
+      sceneTemplateInput &&
+      $selectedDraft &&
+      $selectedDraft.format === "scenes"
+    ) {
       new FileSuggest(app, sceneTemplateInput);
     }
   });
@@ -126,7 +133,7 @@
   let draftCount: number | null;
   let sceneCount: number | null;
   $: {
-    if ($selectedDraftWordCountStatus) {
+    if ($selectedDraftWordCountStatus && $selectedDraft) {
       const { scene, draft, project } = $selectedDraftWordCountStatus;
 
       projectCount = project;
@@ -139,7 +146,8 @@
   $: {
     if ($activeFile && $selectedDraft) {
       const draft = draftForPath($activeFile.path, $drafts);
-      showProgress = draft && draft.vaultPath === $selectedDraft.vaultPath;
+      showProgress =
+        !!draft && draft.vaultPath === $selectedDraft.vaultPath;
     }
   }
 

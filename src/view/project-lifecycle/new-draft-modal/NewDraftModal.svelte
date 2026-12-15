@@ -12,14 +12,14 @@
 
   let showSceneToggle = false;
   $: {
-    showSceneToggle = $selectedDraft && $selectedDraft.format === "scenes";
+    showSceneToggle = !!$selectedDraft && $selectedDraft.format === "scenes";
   }
 
   let valid = false;
   let draftPath: string;
   const regex = /[:\\\/]/;
   $: {
-    valid = title && !regex.test(title);
+    valid = !!title && !regex.test(title);
     if (valid && $selectedDraft) {
       if ($selectedDraft.format === "scenes") {
         const parent = $selectedDraft.vaultPath
@@ -58,6 +58,9 @@
     copyScenes: boolean
   ) => Promise<void> = getContext("createDraft");
   function onCreateDraft() {
+    if (!$selectedDraft) {
+      return;
+    }
     createDraft(draftPath, $selectedDraft, title, copyScenes);
   }
 </script>

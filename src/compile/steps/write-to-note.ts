@@ -1,9 +1,10 @@
 import { App, Notice, normalizePath } from "obsidian";
-import type { CompileContext, CompileManuscriptInput } from "..";
+import type { CompileContext, CompileInput } from "..";
 import {
   CompileStepKind,
   CompileStepOptionType,
   makeBuiltinStep,
+  typeMismatchError,
 } from "./abstract-compile-step";
 
 export const WriteToNoteStep = makeBuiltinStep({
@@ -31,11 +32,13 @@ export const WriteToNoteStep = makeBuiltinStep({
     ],
   },
   async compile(
-    input: CompileManuscriptInput,
+    input: CompileInput,
     context: CompileContext
-  ): Promise<CompileManuscriptInput> {
+  ): Promise<CompileInput> {
     if (context.kind !== CompileStepKind.Manuscript) {
       throw new Error("Cannot write non-manuscript as note.");
+    } else if (Array.isArray(input)) {
+      throw typeMismatchError("manuscript", context.kind, context);
     } else {
       let target = context.optionValues["target"] as string;
       target = target.replace("$1", context.draft.title);
@@ -88,7 +91,7 @@ async function ensureContainingFolderExists(
 }
 
 function resolvePath(projectPath: string, filePath: string): string {
-  const filename = filePath.split("/").last();
+  const filename = filePath.split("/").last() ?? "";
   if (!filename.contains(".")) {
     filePath = filePath + ".md";
   }
@@ -165,7 +168,7 @@ function resolveRelativeFilePath(
       );
     }
     default: {
-      const filename = filePathComponents.last();
+      const filename = filePathComponents.last() ?? "";
       if (filename.startsWith(".")) {
         new Notice(
           "Obsidian cannot open files that begin with a dot. Consider a different name."
