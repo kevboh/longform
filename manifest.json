@@ -1,7 +1,7 @@
 {
   "id": "longform",
   "name": "Longform",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "minAppVersion": "1.3.5",
   "description": "Write novels, screenplays, and other long projects in Obsidian.",
   "author": "Kevin Barrett",
