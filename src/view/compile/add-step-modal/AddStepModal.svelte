@@ -28,7 +28,10 @@
         { ...step, id: `${step.id}-${Date.now()}` },
       ],
     } as Workflow;
-    const currentWorkflowName = $selectedDraft.workflow;
+    const currentWorkflowName = $selectedDraft?.workflow;
+    if (!currentWorkflowName) {
+      return;
+    }
     $workflows[currentWorkflowName] = newWorkflow;
     close();
   }

@@ -25,7 +25,7 @@
     showDraftMenu(x, y, () => {
       if (element && element instanceof HTMLElement) {
         const draftPath = element.dataset.draftPath;
-        editingPath = draftPath;
+        editingPath = draftPath ?? null;
         setTimeout(() => selectElementContents(element), 0);
       }
     });
@@ -62,7 +62,7 @@
   }
 
   function onBlur(event: FocusEvent) {
-    if (event.target instanceof HTMLElement) {
+    if (event.target instanceof HTMLElement && editingPath !== null) {
       event.target.innerText = editingPath;
     }
     editingPath = null;
