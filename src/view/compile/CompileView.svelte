@@ -193,6 +193,9 @@
     animation: 150,
     ghostClass: "step-ghost",
     dragClass: "step-drag",
+    // Let inputs handle the pointer themselves instead of dragging the step.
+    filter: "input, textarea",
+    preventOnFilter: false,
   };
 
   // Called when sorting ends an the item order has been updated.
