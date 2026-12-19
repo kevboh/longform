@@ -12,6 +12,10 @@
     type WorkflowValidationResult,
     calculateWorkflow,
   } from "src/compile";
+  import {
+    withWorkflowLinked,
+    withWorkflowNamed,
+  } from "src/compile/workflow-names";
   import { getContext } from "svelte";
   import {
     drafts,
@@ -117,19 +121,25 @@
       return;
     }
 
-    if (workflowInputState == "new") {
-      $workflows[workflowInputValue] = {
-        name: workflowInputValue,
-        description: "",
-        steps: [],
-      };
-    } else if (workflowInputState == "rename") {
-      const workflow = $workflows[currentWorkflowName];
-      workflow.name = workflowInputValue;
-      $workflows[workflowInputValue] = workflow;
-      $workflows = delete $workflows[currentWorkflowName] && $workflows;
+    const renaming =
+      workflowInputState == "rename" ? currentWorkflowName : null;
+    const named = withWorkflowNamed($workflows, workflowInputValue, renaming);
+    if (!named) {
+      new Notice(
+        `A workflow named "${workflowInputValue}" already exists. Enter a different name.`
+      );
+      return;
     }
-    $drafts[currentDraftIndex].workflow = workflowInputValue;
+    if (named !== $workflows) {
+      // Workflows first, so that no draft is saved with a name that does not exist yet.
+      $workflows = named;
+      $drafts = withWorkflowLinked(
+        $drafts,
+        currentDraftIndex,
+        workflowInputValue,
+        renaming
+      );
+    }
     workflowInputValue = "";
     workflowInputState = "hidden";
   }
@@ -301,7 +311,8 @@
               showCompileActionsMenu(
                 rect.x,
                 rect.y,
-                currentWorkflowName,
+                // Without a name, the menu only offers to add a workflow.
+                $workflows[currentWorkflowName] ? currentWorkflowName : null,
                 workflowAction
               );
             }}>▼</button
