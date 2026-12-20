@@ -12,6 +12,13 @@
     type WorkflowValidationResult,
     calculateWorkflow,
   } from "src/compile";
+  import {
+    mapCurrentDraft,
+    mapDraftsUsingWorkflow,
+    withWorkflowAdded,
+    withWorkflowLinked,
+    withWorkflowRenamed,
+  } from "src/compile/workflow-names";
   import { getContext } from "svelte";
   import {
     drafts,
@@ -117,19 +124,28 @@
       return;
     }
 
-    if (workflowInputState == "new") {
-      $workflows[workflowInputValue] = {
-        name: workflowInputValue,
-        description: "",
-        steps: [],
-      };
-    } else if (workflowInputState == "rename") {
-      const workflow = $workflows[currentWorkflowName];
-      workflow.name = workflowInputValue;
-      $workflows[workflowInputValue] = workflow;
-      $workflows = delete $workflows[currentWorkflowName] && $workflows;
+    const renaming =
+      workflowInputState == "rename" ? currentWorkflowName : null;
+    const named =
+      renaming === null
+        ? withWorkflowAdded($workflows, workflowInputValue)
+        : withWorkflowRenamed($workflows, renaming, workflowInputValue);
+    if (!named) {
+      new Notice(
+        `A workflow named "${workflowInputValue}" already exists. Enter a different name.`
+      );
+      return;
     }
-    $drafts[currentDraftIndex].workflow = workflowInputValue;
+    if (named !== $workflows) {
+      // Workflows first, so that no draft is saved with a name that does not exist yet.
+      $workflows = named;
+      const link = (draft: Draft) =>
+        withWorkflowLinked(draft, workflowInputValue);
+      $drafts =
+        renaming === null
+          ? mapCurrentDraft($drafts, currentDraftIndex, link)
+          : mapDraftsUsingWorkflow($drafts, renaming, link);
+    }
     workflowInputValue = "";
     workflowInputState = "hidden";
   }
@@ -301,7 +317,8 @@
               showCompileActionsMenu(
                 rect.x,
                 rect.y,
-                currentWorkflowName,
+                // Without a name, the menu only offers to add a workflow.
+                $workflows[currentWorkflowName] ? currentWorkflowName : null,
                 workflowAction
               );
             }}>▼</button
