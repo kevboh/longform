@@ -13,8 +13,11 @@
     calculateWorkflow,
   } from "src/compile";
   import {
+    mapCurrentDraft,
+    mapDraftsUsingWorkflow,
+    withWorkflowAdded,
     withWorkflowLinked,
-    withWorkflowNamed,
+    withWorkflowRenamed,
   } from "src/compile/workflow-names";
   import { getContext } from "svelte";
   import {
@@ -123,7 +126,10 @@
 
     const renaming =
       workflowInputState == "rename" ? currentWorkflowName : null;
-    const named = withWorkflowNamed($workflows, workflowInputValue, renaming);
+    const named =
+      renaming === null
+        ? withWorkflowAdded($workflows, workflowInputValue)
+        : withWorkflowRenamed($workflows, renaming, workflowInputValue);
     if (!named) {
       new Notice(
         `A workflow named "${workflowInputValue}" already exists. Enter a different name.`
@@ -133,12 +139,12 @@
     if (named !== $workflows) {
       // Workflows first, so that no draft is saved with a name that does not exist yet.
       $workflows = named;
-      $drafts = withWorkflowLinked(
-        $drafts,
-        currentDraftIndex,
-        workflowInputValue,
-        renaming
-      );
+      const link = (draft: Draft) =>
+        withWorkflowLinked(draft, workflowInputValue);
+      $drafts =
+        renaming === null
+          ? mapCurrentDraft($drafts, currentDraftIndex, link)
+          : mapDraftsUsingWorkflow($drafts, renaming, link);
     }
     workflowInputValue = "";
     workflowInputState = "hidden";

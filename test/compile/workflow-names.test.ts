@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Workflow } from "src/compile/steps/abstract-compile-step";
 import {
+  mapCurrentDraft,
+  mapDraftsUsingWorkflow,
+  withWorkflowAdded,
   withWorkflowLinked,
-  withWorkflowNamed,
+  withWorkflowRenamed,
 } from "src/compile/workflow-names";
 import type { Draft } from "src/model/types";
 
@@ -13,58 +16,85 @@ function makeWorkflow(name: string): Workflow {
 const A = makeWorkflow("A");
 const B = makeWorkflow("B");
 
-describe("withWorkflowNamed", () => {
+describe("withWorkflowAdded", () => {
   it("adds an empty workflow", () => {
-    expect(withWorkflowNamed({ A, B }, "C", null)).toEqual({
+    expect(withWorkflowAdded({ A, B }, "C")).toEqual({
       A,
       B,
       C: { name: "C", description: "", steps: [] },
     });
   });
 
+  it("refuses a name that another workflow has", () => {
+    expect(withWorkflowAdded({ A, B }, "B")).toBeNull();
+  });
+});
+
+describe("withWorkflowRenamed", () => {
   it("renames a workflow and keeps its contents", () => {
-    expect(withWorkflowNamed({ A, B }, "C", "A")).toEqual({
+    expect(withWorkflowRenamed({ A, B }, "A", "C")).toEqual({
       B,
       C: makeWorkflow("C"),
     });
   });
 
-  it("keeps a workflow that is renamed to its own name", () => {
-    expect(withWorkflowNamed({ A, B }, "A", "A")).toEqual({ A, B });
+  it("changes nothing when the name is unchanged", () => {
+    const workflows = { A, B };
+    expect(withWorkflowRenamed(workflows, "A", "A")).toBe(workflows);
   });
 
   it("refuses a name that another workflow has", () => {
-    expect(withWorkflowNamed({ A, B }, "B", "A")).toBeNull();
-    expect(withWorkflowNamed({ A, B }, "B", null)).toBeNull();
+    expect(withWorkflowRenamed({ A, B }, "A", "B")).toBeNull();
   });
 
   it("changes nothing when the workflow to rename is missing", () => {
     const workflows = { A, B };
-    expect(withWorkflowNamed(workflows, "C", "Gone")).toBe(workflows);
-    expect(withWorkflowNamed(workflows, "B", "Gone")).toBe(workflows);
+    expect(withWorkflowRenamed(workflows, "Gone", "C")).toBe(workflows);
+    expect(withWorkflowRenamed(workflows, "Gone", "B")).toBe(workflows);
   });
 });
 
-describe("withWorkflowLinked", () => {
-  const drafts = ["A", "A", "B", null].map(
-    (workflow, index): Draft => ({
-      format: "single",
-      title: "Project",
-      titleInFrontmatter: true,
-      draftTitle: null,
-      vaultPath: `${index}.md`,
-      workflow,
-    })
-  );
-  const workflowsOf = (linked: Draft[]) => linked.map((d) => d.workflow);
+describe("linking drafts", () => {
+  const makeDraft = (workflow: string | null, index = 0): Draft => ({
+    format: "single",
+    title: "Project",
+    titleInFrontmatter: true,
+    draftTitle: null,
+    vaultPath: `${index}.md`,
+    workflow,
+  });
+  const workflowsOf = (drafts: Draft[]) => drafts.map((d) => d.workflow);
 
-  it("links every draft of a renamed workflow", () => {
-    const linked = withWorkflowLinked(drafts, 0, "C", "A");
-    expect(workflowsOf(linked)).toEqual(["C", "C", "B", null]);
+  it("links a draft to a workflow", () => {
+    const draft = makeDraft("A");
+
+    const linked = withWorkflowLinked(draft, "C");
+
+    expect(linked).toEqual(makeDraft("C"));
+    expect(draft.workflow).toEqual("A");
   });
 
-  it("links only the current draft to a new workflow", () => {
-    const linked = withWorkflowLinked(drafts, 0, "C", null);
+  it("updates only the current draft", () => {
+    const drafts = ["A", "A", "B", null].map(makeDraft);
+    expect(workflowsOf(drafts)).toEqual(["A", "A", "B", null]);
+
+    const linked = mapCurrentDraft(drafts, 0, (draft) =>
+      withWorkflowLinked(draft, "C")
+    );
+
     expect(workflowsOf(linked)).toEqual(["C", "A", "B", null]);
+    expect(workflowsOf(drafts)).toEqual(["A", "A", "B", null]);
+  });
+
+  it("updates every draft that uses a workflow", () => {
+    const drafts = ["A", "A", "B", null].map(makeDraft);
+    expect(workflowsOf(drafts)).toEqual(["A", "A", "B", null]);
+
+    const linked = mapDraftsUsingWorkflow(drafts, "A", (draft) =>
+      withWorkflowLinked(draft, "C")
+    );
+
+    expect(workflowsOf(linked)).toEqual(["C", "C", "B", null]);
+    expect(workflowsOf(drafts)).toEqual(["A", "A", "B", null]);
   });
 });
