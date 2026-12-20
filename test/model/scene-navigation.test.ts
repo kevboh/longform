@@ -32,12 +32,13 @@ const draft: Draft = {
 
 function sceneAtIndent(
   position: "next" | "previous",
-  from: string
+  from: string,
+  sourceDraft = draft
 ): string | null {
   return scenePathForLocation(
     { position, maintainIndent: true },
     `Novel/Scenes/${from}.md`,
-    [draft],
+    [sourceDraft],
     vault
   );
 }
@@ -46,6 +47,25 @@ describe("scenePathForLocation at indent", () => {
   it("goes to the nearest previous scene", () => {
     expect(sceneAtIndent("previous", "Three")).toBe("Novel/Scenes/Two.md");
     expect(sceneAtIndent("previous", "Two")).toBe("Novel/Scenes/One.md");
+  });
+
+  it("skips a nested scene after the nearest previous scene at this indent", () => {
+    const nestedDraft: Draft = {
+      ...draft,
+      scenes: [
+        { title: "Part one", indent: 0 },
+        { title: "Opening", indent: 1 },
+        { title: "Opening detail", indent: 2 },
+        { title: "Closing", indent: 1 },
+        { title: "Closing detail", indent: 2 },
+        { title: "Part two", indent: 0 },
+        { title: "Continuation", indent: 1 },
+      ],
+    };
+
+    expect(sceneAtIndent("previous", "Continuation", nestedDraft)).toBe(
+      "Novel/Scenes/Closing.md"
+    );
   });
 
   it("goes to the nearest next scene", () => {
