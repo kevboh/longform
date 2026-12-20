@@ -138,6 +138,11 @@ Longform will automatically attach a `.longform-leaf` class to the container pan
 .longform-leaf .view-header-title {
   --text-normal: black;
 }
+
+/* Prevent Vim mode cursor from inheriting text-indent. */
+.longform-leaf .cm-fat-cursor {
+  text-indent: 0rem !important;
+}
 ```
 
 Longform’s own UI will always use existing Obsidian CSS theme variables when possible, so it should always look at home in your theme.
