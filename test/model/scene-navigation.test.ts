@@ -68,6 +68,14 @@ describe("scenePathForLocation at indent", () => {
     );
   });
 
+  it("does not reorder the draft scenes when finding the previous scene", () => {
+    const scenesBeforeNavigation = structuredClone(draft.scenes);
+
+    sceneAtIndent("previous", "Three");
+
+    expect(draft.scenes).toEqual(scenesBeforeNavigation);
+  });
+
   it("goes to the nearest next scene", () => {
     expect(sceneAtIndent("next", "One")).toBe("Novel/Scenes/Two.md");
     expect(sceneAtIndent("next", "Two")).toBe("Novel/Scenes/Three.md");
