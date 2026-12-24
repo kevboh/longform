@@ -121,6 +121,7 @@ export function scenePathForLocation(
             const indent = draft.scenes[index].indent;
             const previousSceneAtIndent = draft.scenes
               .slice(0, index)
+              .reverse()
               .find((s) => s.indent === indent);
             if (previousSceneAtIndent) {
               return normalizePath(
