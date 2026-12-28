@@ -18,6 +18,18 @@ export default class NewProjectModalContainer extends Modal {
     this.parent = parent;
   }
 
+  // Start in the title, the one field that has no default. Obsidian focuses the
+  // first control at the end of open(), after onOpen(), so move focus from there.
+  // It focuses nothing without a physical keyboard; leave that as it is.
+  open(): void {
+    super.open();
+    if (this.modalEl.contains(activeDocument.activeElement)) {
+      this.contentEl
+        .querySelector<HTMLInputElement>("#longform-new-project-title")
+        ?.focus();
+    }
+  }
+
   onOpen(): void {
     const { contentEl } = this;
 
